@@ -347,3 +347,33 @@
 6. 清布点：`sudo rm -rf /var/www/media-temp/5188b8ec0bbd2550d2eac4b2905daa33/`（确认分享链接可用后）。
 7. 补全本节（验收⑤⑥⑦ PASS 记录）+ git commit 仅文本（report.md，可含 out/build_prompt_md_v2.py）。
 8. 最后 kanban_complete（子卡 t_6affb639 已由编排者 unlink 并 ready，无门控冲突）。
+
+## seg-02《望天门山》批量生产（T6，2026-12-24，任务卡 t_1db6a15c，720P）
+
+### 前置确认（验收①②，PASS，18:41–18:45 实测）
+- report.md 含 seg-01 试产节（第七节）+ seg-01-v2 精修重产节 ✓。
+- assets/student.jpg：1080×1320 RGB，短边 1080≥720 ✓；老师无照片（文本锁定）✓。
+- .gitignore 排除 out/、assets/*.jpg、*.mp4 ✓（照片/成片不进 git）。
+- `python3.11 verify.py --seg 2`：**22/22 PASS，exit=0**（含客观逻辑公理 5 关键词断言、
+  诗文逐字、6 镜时间戳 0–45s 首尾相接、「图2」负向断言）。
+
+### 提交（验收③，PASS）
+- **task_id = 5423cf92-d924-4362-9645-7b7e29d110e2**，提交时间 **2026-12-24 18:45:19**。
+- model_requested=model_used=**happywan**（无回退；prime 404 禁用，未触碰）。
+- 参数：reference（单照片 @图1=student.jpg）/ 720P / 16:9 / duration=45 / audio=true /
+  watermark=false / return_last_frame=true。prompt=segments/seg-02-wang-tianmen-shan.txt
+  逐字（8190B，精修版含客观逻辑公理）。
+- 提交 sidecar：out/seg-02.json（v2.1.1+ 提交即落盘，续查同 --output 合并）。
+- 输出目标：out/seg-02.mp4（+ out/seg-02_lastframe.jpg 尾帧）。
+
+### RESUME 续点（崩溃/超时恢复用，禁止重新提交视频）
+- 已完成：①前置确认 ②verify --seg 2 ③提交+落盘。
+- 进行中：④续查下载（--task-id 5423cf92-d924-4362-9645-7b7e29d110e2 --max-wait 540
+  --output out/seg-02.mp4，有界≤3次；task_id/video_url 24h 有效，即 12-25 18:45 前）。
+- 未做：④ffprobe 断言（43–47s/短边720/含音频流）+ sidecar usage 核验 →
+  ⑤网盘配对归档 /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-02/
+  （prompt.md+成片，--offline；upload_deliverable.py --name gushi-chuanyue --date "20261224/seg-02"）→
+  ⑥本节补全+git commit 仅文本。⑦本卡不发微信（批量静默，T10 统一推送）。
+- 恢复动作：先 `ls out/seg-02*` 看是否已出片；未出片则续查（勿重新提交）；
+  已出片则从 ffprobe 断言续。网盘坑参照 seg-01-v2 节（cloud_dl 假完成 file_size=1 →
+  list_task 查重后重试；3 次失败 → 降级发 HTTPS 直链，不 OCR）。
