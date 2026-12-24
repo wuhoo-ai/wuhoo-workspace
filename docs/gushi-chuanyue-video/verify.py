@@ -1,8 +1,8 @@
 #!/usr/bin/env python3.11
 # -*- coding: utf-8 -*-
-"""T3 古诗穿越 5 段分镜脚本自检（唯一验收标准；T5a 单照片适配后）。
+"""T3 古诗穿越 5 段分镜脚本自检（唯一验收标准；T5a 单照片适配 + T5b 客观逻辑公理后）。
 
-断言（对照 T3 任务书 + T5a 单照片适配）：
+断言（对照 T3 任务书 + T5a 单照片适配 + T5b 客观逻辑公理）：
   ① 8 文件存在：README.md / storyboard.md / assets/README.md / 5 段 prompt
   ② 每段 prompt 含该段诗文全文逐字 substring（原文以任务书为准，勿凭记忆）
   ③ 每段含「图1」（学生唯一参考照片）绑定、「不能共用同一张脸」「服装」一致性关键词，
@@ -10,6 +10,9 @@
      负向断言：「图2」不得出现（双照片方案已废弃，老师改文本锁定）
   ④ 每段 6 个镜头时间戳正则解析后首尾相接覆盖 0–45s
   ⑤ 5 段诗文与任务书逐字一致（下方 POEMS 即任务书原文转录，含标点）
+  ⑥ T5b 客观逻辑公理关键词（逐字 substring）：每段含「朝向讲台」「同一机位」「唯一单人实例」
+     「绝不进入镜头6」「两个诗人」；seg-05 额外含「两个村童」「不是诗人」
+     （《夜书所见》村童特例：两个村童是「知有儿童挑促织」的合法场景元素，勿删）
 
 附加忠实性检查：前两句/后两句以「」逐字出现、诗人见面台词、课堂通用台词。
 
@@ -63,6 +66,11 @@ COMMON_LINES = [
 ]
 
 CONSISTENCY_KEYWORDS = ["图1", "不能共用同一张脸", "服装", "米白色针织开衫", "浅色休闲长裤"]
+
+# T5b 客观逻辑公理关键词（断言⑥，逐字 substring）
+AXIOM_KEYWORDS = ["朝向讲台", "同一机位", "唯一单人实例", "绝不进入镜头6", "两个诗人"]
+# seg-05《夜书所见》村童特例：两个村童是合法场景元素，勿删
+SEG05_EXTRA_KEYWORDS = ["两个村童", "不是诗人"]
 
 # 镜头时间戳格式：镜头N（mm:ss–mm:ss），全角括号 + en-dash
 SHOT_RE = re.compile(r"镜头([1-6])（(\d{2}):(\d{2})–(\d{2}):(\d{2})）")
@@ -122,6 +130,14 @@ def check_segment(n):
     check(f"{label} 诗人见面台词逐字", MEETING_LINES[n] in text)
     for line in COMMON_LINES:
         check(f"{label} 通用台词「{line}」", f"「{line}」" in text)
+
+    # 断言⑥：T5b 客观逻辑公理关键词（逐字 substring）
+    for kw in AXIOM_KEYWORDS:
+        check(f"{label} 客观逻辑公理关键词「{kw}」（断言⑥）", kw in text)
+    # seg-05《夜书所见》村童特例：两个村童是「知有儿童挑促织」的合法场景元素，勿删
+    if n == 5:
+        for kw in SEG05_EXTRA_KEYWORDS:
+            check(f"{label} 村童特例关键词「{kw}」（断言⑥）", kw in text)
 
 
 def run_all():
