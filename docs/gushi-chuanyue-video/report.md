@@ -295,4 +295,27 @@
 - 下一步：续查下载 → ffprobe/sidecar 断言④ → 网盘配对归档⑤（/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2/，--offline）→ 微信短消息⑥ → 本节补全+commit⑦。
 - 续查命令：`python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-video-generation/gen_video.py --task-id b7f684da-2260-4c04-baee-a1b10571f975 --max-wait 540 --output out/seg-01-v2.mp4`（--output 必须与提交一致以合并 sidecar；有界续查≤3次，未完成写 RESUME block，不重新提交）。
 - task_id/video_url 24h 有效（至 12-25 17:44 前必须下载归档）。
-- 续查日志：续查#1 17:47→18:01 有界等待 540s 超时（任务仍 RUNNING）→ 续查#2 启动；≤3 次，未完成写 RESUME block。
+- 续查日志：续查#1 17:47→18:01 有界等待 540s 超时（任务仍 RUNNING）→ 续查#2 18:02→18:09 崩溃
+  （httpx.RemoteProtocolError: Server disconnected，轮询连接瞬断，poll_task 无重试）→ 续查#3 18:12→18:17
+  同因崩溃 → 修 gen_video.py poll_task 容错（httpx.HTTPError 重试 15s、连续 10 次才放弃，commit 8f31fbc）
+  → 续查#4 18:19→18:25 **SUCCEEDED 并下载成功**（轮询中途 net error 1 次自动恢复，证明修复生效）。
+
+### 出片与断言（验收④，PASS）
+- **out/seg-01-v2.mp4**：39,375,666 B（37.6MB），ffprobe **duration=45.042s** ∈[43,47] PASS；
+  **1280×720** 短边 720 PASS；**h264 + aac**（含音频流）PASS；fps=24。
+- 尾帧 out/seg-01-v2_lastframe.jpg 46624B（return_last_frame）。
+- sidecar out/seg-01-v2.json：v2.1.1 合并正确（model_used=happywan、prompt 全长 2902 字、
+  parameters 全、usage={duration:45.0,SR:720,fps:24,ratio:16:9,video_count:1,
+  output_video_duration:45.0,input_video_duration:0.0,dynamic_range:sdr}）。
+- 原版 out/seg-01.mp4（43872808B，15:09）保留未动。
+- 网盘配对 prompt.md 已生成 out/seg-01-v2-prompt.md（10874B，精修版 prompt 逐字 2902 字内嵌）。
+
+### RESUME 续点 v2（崩溃/超时恢复用，18:27 更新）
+- 已完成：①verify ②照片预检 ③提交 ④出片+ffprobe/sidecar断言 → 均 PASS。
+- 进行中：⑤网盘 --offline 归档（后台运行，日志 out/v2-offline.log，目标
+  /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2/，含 prompt.md+seg-01-v2.mp4
+  +seg-01-v2.json+seg-01-v2_lastframe.jpg）。
+- 未做：⑥微信短消息（分享链接+两处修复说明+请用户确认修复效果，记 message_id）；
+  ⑦本节补全+commit。
+- 恢复动作：先 `tail out/v2-offline.log` + `pcs.sh ls /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2/`
+  确认归档是否完成（若 vcode 风控 → 降级发 HTTPS 直链，不 OCR）；再建分享链接发微信；最后补全本节并 commit。
