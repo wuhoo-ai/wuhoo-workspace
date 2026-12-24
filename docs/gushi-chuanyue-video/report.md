@@ -654,6 +654,26 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
   t_1cdd19a4「收尾台账」为有效工作，照卡面用既有事实补齐 7 条验收证据即可。
 - 本节落盘 commit 见 git log（仅 report.md 文本，锚点 append，遵守 hotspot 纪律）。
 
+### 下载校验子卡复测（t_b8aaca80，2026-12-25 01:02 实测，零 API 调用）
+
+- **卡面定性**：本卡「有界续查下载 out/seg-05.mp4 并 ffprobe 校验」为 auto-decomposer 陈旧分解——
+  下载动作已于 12-24 19:01 完成（续查#1 一次成功，见「出片与验收」节）。按上游 t_009a100e 警示
+  与 T9「禁止重新提交视频」明令，**未调用 gen_video.py --task-id**（24h 窗口至 12-25 18:51 仍在期内，
+  盲跑会真的重下并覆盖本地成片与 sidecar，白耗 API），改为本地复测既有产物后收尾。
+- **ffprobe 本地复测（01:02，零 API）**：`ffprobe -v error -show_entries format=duration -show_streams out/seg-05.mp4`
+  → format duration=**45.041667s ∈ [43,47] PASS**；视频流 **1280×720**（短边 720=批量分辨率 720P，
+  出处「批量批准与分辨率」节 L262–263）h264 **PASS**；**音频流存在**（codec_type=audio，aac，
+  duration=45.041s）**PASS**。三项指标与「出片与验收」节在档值完全一致。
+- **sidecar 核对**：out/seg-05.json（10,145B）task_id=**16343297-f1f9-4ad2-85e5-2862b2bf6bbf**
+  与「提交（验收③）」节一致；model_requested=model_used=**happywan**（无回退）；
+  usage={duration:45.0, SR:720, fps:24, ratio:16:9, video_count:1, output_video_duration:45.0,
+  input_video_duration:0.0, dynamic_range:sdr}；sidecar bytes=43445617 与 ls 实测一致。
+- **文件在盘**：out/seg-05.mp4 **43,445,617B**（12-24 19:01 落盘，本次未覆盖未改动）。
+- **结论**：卡面验收全达标——三项 ffprobe 指标全 PASS + sidecar 含 task_id/usage 且与报告一致，
+  证据已在档（「出片与验收」节 commit 2b537ea/419c7b6 + 本节 append）。24h 下载归档约束已于
+  12-24 当天满足（网盘成片 20:25:09 落盘，见「提交子卡收尾核对」节）。本卡完成后释放下游
+  t_ca8e7749（归档，已完成勿重传）与 t_1cdd19a4（台账收尾，有效工作）。
+
 ---
 
 ## seg-03《饮湖上初晴后雨》批量（T7，2026-12-24，任务卡 t_73477064）
