@@ -460,6 +460,55 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
      **kanban_complete**（本卡不发微信，T10 汇总推送）。
 - 注意：卡面 max-runtime 3600s；本 run 18:41 起、19:22 block，续查+归档请在下一 run 开头直接做。
 
+### 出片与验收（验收④，PASS，19:28 实测）
+- **第 4 次续查一次成功**：先 API GET 实证 `task_status=SUCCEEDED`（submit 18:45:18.858 →
+  end 19:23:42.554，耗时 **37 分 24 秒**），再 `gen_video.py --task-id 5423cf92-d924-4362-9645-7b7e29d110e2
+  --max-wait 540 --output out/seg-02.mp4` 下载成功（未重新提交）。
+- **out/seg-02.mp4 = 44,625,743 B（42.6 MB）**；sha256
+  `937c40be787757bfdea82619485afb6a047cbf5156d5a82747975daffa09e41c`。
+- **ffprobe 断言全 PASS**：format duration 45.041667s ∈ [43,47]；1280×720（短边 720）；
+  video h264 24/1 fps dur 45.041667 nb_frames 1081；audio aac dur 45.041 nb_frames 2113。
+  （ffprobe 不在默认 PATH，用 `$HOME/.hermes/tools/ffmpeg-9.0.1-linux-x64/bin/ffprobe`。）
+- **sidecar out/seg-02.json**：task_id / usage（duration=45.0, SR=720, fps=24, ratio=16:9,
+  output_video_duration=45.0, dynamic_range=sdr）/ video_url / last_frame_url / end_time 齐；
+  `status` 键缺失（脚本未回写终态）——**按 usage 非空 + end_time + ffprobe 三项判定 PASS，
+  接受此条件**，已在 prompt.md 元数据区注明。
+- 尾帧 out/seg-02_lastframe.jpg = 48,306 B；usage=45.0s 即 720P 计价 ¥0.6/s ≈ **¥27**。
+- **prompt.md**：`python3.11 out/build_prompt_md_seg02.py` → out/seg-02-prompt.md 10,857 B，
+  逐字 2,910 字符（与 sidecar prompt_len 一致）+ ffprobe/sidecar 断言全 `[OK]`。
+- 旁证：同刻 seg-04 续查返回 `FAILED: token-plan 1-month quota has been exhausted`
+  （reset 12-24 16:00 UTC = 12-25 00:00 CST）。本段 19:23:42 已出片，**未受配额耗尽影响**；
+  配额耗尽的影响见 seg-04 节 RESUME v2。
+
+### 网盘归档（验收⑤，**部分完成**：小文件 PASS，成片回源被百度风控拦截 → 降级直链）
+- 19:30:20–19:30:24 `upload_deliverable.py --offline`：**小文件直传成功** →
+  /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-02/ 现含
+  prompt.md 10.60 KB / seg-02.json 9.25 KB / seg-02_lastframe.jpg 47.17 KB
+  （19:31 `pcs.sh ls` 验证 3 文件）。
+- 布点已建且存活：[布点] https://wuhoo.shanavasa.click/media-temp/473ca15968f005b8c53f062f92183c91/seg-02.mp4
+  （HEAD 200，44,625,743 B，video/mp4）。
+- **cloud_dl 回源失败（百度侧）**：offline_deliver 的 add_task 返回非 JSON（HTML 错误页，
+  JSONDecodeError）；探针复测 add_task 直接 HTTP **404「页面不存在」**；
+  `list_task` 只有 seg-03/05 旧任务，**本 token 无已建任务**（未产生重复文件，前缀同名风险已排除）。
+  判定=**百度 cloud_dl 写接口风控**（同刻 T5c/T7/T9 完全同现象：seg-03 19:29 add_task 4 连 404、
+  seg-05 假完成 file_size=1）。按技能「连续失败会升级风控」**停止重试**（本卡 add_task 共 2 次），不 OCR。
+- **降级直链（布点保留）**：https://wuhoo.shanavasa.click/media-temp/473ca15968f005b8c53f062f92183c91/seg-02.mp4
+  （44,625,743 B，HEAD 200；服务器目录 /var/www/media-temp/473ca15968f005b8c53f062f92183c91）。
+- 本卡**不发微信**（⑦）；由编排者/T10 汇总推送：把 seg-02（及 seg-01-v2/03/05）直链一并给用户，
+  用户下载后放入各自网盘目录，或待风控解除后重试 add_task 回源。
+- 用户放入后收尾：`pcs.sh ls` + `pcs.sh meta` 验证 size=44625743 →
+  清布点 `sudo rm -rf /var/www/media-temp/473ca15968f005b8c53f062f92183c91` → 补记。
+
+### RESUME v3（等外因，blocked-needs_input；禁止重新提交视频）
+- 已全做完能做的：①前置 PASS ②verify --seg 2 22/22 PASS ③提交 PASS ④出片+断言 PASS
+  ⑥report 本节补全+commit。
+- ⑤ 缺 seg-02.mp4 入网盘，阻塞在**百度 cloud_dl 写接口 404（风控）**，非本段问题。
+- 重试动作（间隔 ≥30 分钟、勿连打）：先 `pcs.sh ls /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-02/`
+  确认 mp4 未出现 → 探针 `list_task` 按 source_url token 473ca159 查重 → 无则
+  `python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-netdisk/scripts/upload_deliverable.py --type 视频 --name gushi-chuanyue --date "20261224/seg-02" --prompt out/seg-02-prompt.md --asset out/seg-02.mp4 --extra out/seg-02.json --extra out/seg-02_lastframe.jpg --offline`
+  （小文件同名跳过不覆盖；布点目录已在，会重建 token）。
+- 24h 约束只剩 task_id/video_url（至 12-25 18:45）；本地 mp4 已在手，不受影响。
+
 ## seg-05《夜书所见》批量生产（T9，2026-12-24，任务卡 t_c98a6f52，720P）
 
 ### 前置确认（验收①②，18:47–18:51 实测）
