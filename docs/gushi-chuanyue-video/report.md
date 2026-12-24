@@ -334,7 +334,7 @@
    10.62KB / seg-01-v2.json 9.24KB / seg-01-v2_lastframe.jpg 45.53KB；缺 seg-01-v2.mp4）。
 2. 续跑第三次 cloud_dl（布点先复核 HEAD 200，若文件没了先按 T5 法重新布点）：
    `python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-netdisk/scripts/offline_deliver.py --url https://wuhoo.shanavasa.click/media-temp/5188b8ec0bbd2550d2eac4b2905daa33/seg-01-v2.mp4 --save-path "/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2" --name seg-01-v2.mp4 --size 39375666 --timeout 420 --interval 10`
-   （重添加前先 list_task 按 source_url token 查重，防重复文件；两次失败任务 6844239963?/6844248108 见日志）
+   （重添加前先 list_task 按 source_url token 查重，防重复文件；两次失败任务 6844245431（首，v2-offline.log）/ 6844248108（重试，v2-offline-retry.log））
    仍失败（第 3 次）→ 按技能降级：把布点 HTTPS 直链发用户（terminal+微信 hermes send）请其自行下载放入网盘目录，
    不 OCR 验证码；布点保留到用户确认。
 3. 落盘后：`pcs.sh ls` 验证 4 文件齐 + `pcs.sh meta` size=39375666。
