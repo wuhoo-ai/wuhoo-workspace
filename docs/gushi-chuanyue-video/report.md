@@ -295,3 +295,4 @@
 - 下一步：续查下载 → ffprobe/sidecar 断言④ → 网盘配对归档⑤（/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2/，--offline）→ 微信短消息⑥ → 本节补全+commit⑦。
 - 续查命令：`python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-video-generation/gen_video.py --task-id b7f684da-2260-4c04-baee-a1b10571f975 --max-wait 540 --output out/seg-01-v2.mp4`（--output 必须与提交一致以合并 sidecar；有界续查≤3次，未完成写 RESUME block，不重新提交）。
 - task_id/video_url 24h 有效（至 12-25 17:44 前必须下载归档）。
+- 续查日志：续查#1 17:47→18:01 有界等待 540s 超时（任务仍 RUNNING）→ 续查#2 启动；≤3 次，未完成写 RESUME block。

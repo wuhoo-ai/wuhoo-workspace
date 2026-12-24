@@ -357,8 +357,20 @@ def poll_task(task_id, base_url, api_key, max_wait) -> dict | None:
     url = f"{base_url}/api/v1/tasks/{task_id}"
     headers = {"Authorization": f"Bearer {api_key}"}
     deadline = time.time() + max_wait
+    net_errors = 0
     while time.time() < deadline:
-        resp = httpx.get(url, headers=headers, timeout=30)
+        try:
+            resp = httpx.get(url, headers=headers, timeout=30)
+        except httpx.HTTPError as e:
+            # 轮询连接瞬断（如 RemoteProtocolError: Server disconnected）不应杀掉整个续查进程
+            net_errors += 1
+            print(f"  [poll net error {net_errors}] {type(e).__name__}: {str(e)[:120]} — retry in 15s", file=sys.stderr)
+            if net_errors >= 10:
+                print(f"Error: {net_errors} consecutive poll network errors — resume with --task-id {task_id}", file=sys.stderr)
+                return None
+            time.sleep(15)
+            continue
+        net_errors = 0
         if resp.status_code != 200:
             print(f"Poll error: HTTP {resp.status_code} {resp.text[:200]}", file=sys.stderr)
             return None
