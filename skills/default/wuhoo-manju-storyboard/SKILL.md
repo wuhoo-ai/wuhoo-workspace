@@ -1,7 +1,7 @@
 ---
 name: wuhoo-manju-storyboard
 description: "Use when 把GDD故事线/剧情转成漫剧或故事视频的分镜提示词脚本. t2v多镜头直出主路线+角色文本锁定+人工审核终闸+网盘产物配对."
-version: 2.2.0
+version: 2.2.1
 category: default
 tags: ["wuhoo"]
 ---

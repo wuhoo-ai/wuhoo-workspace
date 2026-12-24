@@ -271,7 +271,7 @@ HappyWan 分支（非 guimei 项目）：
 
 - 提交非 200：打印 HTTP 状态+响应体；prime 模型不可用类错误自动回退 wan3.0-video 重试一次。
 - 任务 FAILED：打印 output.message；内容审核类失败改提示词，不要原样重试烧钱。
-- 轮询超时：打印 task_id，用 --task-id 续查（勿重新提交）。
+- 轮询超时：打印 task_id，用 --task-id 续查（勿重新提交）。**worker 在 --max-wait 到点退出 ≠ 任务失败**——任务服务端仍 RUNNING；跨会话接手前先 `ps` 查有无正在轮询的进程（避免双下载冲突），无则用同一 task_id 续查下载（24h 内有效），绝不重新提交烧配额/产生重复 task。
 - 下载失败：3 次指数退避重试（此时 Credits 已花，绝不轻易放弃）。
 
 ## References

@@ -126,6 +126,28 @@
 - 降级消息要素：产物事实（时长/尺寸/模型）+ 直链 + 网盘目标目录（prompt.md 已直传入库）+
   审核焦点。微信短消息（<1KB）不触 iLink 限流。
 
+## 持久写接口风控 → 有界延后重试 cron（404 HTML 变体）
+
+风控两种表现：vcode -19（302→403.html，见上节）与 **add_task 返回 404 HTML 错误页**
+（offline_deliver.py 在 r.json() 抛 JSONDecodeError、rc=1）。后者在短时间大量失败重试后出现，
+**可持续数小时**（远超「等 30min」），读接口 list_task/query_task 仍 200。判别：list_task 200
+且无本 token 任务 = add_task 未落地（无重复文件）；布点 HEAD 200 正常 = 非 URL/布点问题。
+
+处置（不阻塞回合干等、不连打）：
+
+1. **直链即交付**：用户接受「网盘或下载链接」时，持久 media-temp HTTPS 直链（content-length
+   与本地字节逐一核验一致）就是合格交付；手动下载再上传是可选补救，不是必需步骤，别把交付
+   阻塞在它上面。小文件（prompt.md/json/尾帧 <50KB）照常直传入库，不受写接口风控影响。
+2. **有界延后重试 cron**（no_agent，调度器直跑脚本、无 LLM）：
+   - 每轮先 `pcs.sh meta` 精确字节查每段是否已入库（已在则跳过，防重复文件）；
+   - 对缺失段调 offline_deliver.py；捕获 JSONDecodeError/「Expecting value」= 风控未恢复 →
+     **立即 break 停手**留待下轮（每轮只探一次，间隔 30min 不算连打）；
+   - 全部入库 → 写 DONE 标志 + 微信通知；后续轮见 DONE 即 no-op；
+   - 设 repeat 上限（如 48×30min≈24h）自动到期；超限仍未恢复 → 通知降级直链、停止重试。
+   - cron 约束：no_agent 的 script 放 `~/.hermes/scripts/` 用相对文件名；脚本若用 py3.7+ 特性
+     （capture_output 等）而系统 python3 较旧，用 .sh 包装 `exec /usr/bin/python3.11 <脚本>`；
+     deliver=local + failure_deliver=local，由脚本自行 `hermes send` 通知，避免 stdout 重复推送。
+
 ## 极空间（Zspace）NAS 能力（研究事实，供 NAS 路线）
 
 - 内置远程下载/下载中心支持 URL 直链+磁力+BT，手机 App/PC 均可远程创建任务（不依赖 frp）。

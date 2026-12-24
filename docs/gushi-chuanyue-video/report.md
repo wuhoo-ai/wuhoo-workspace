@@ -5,6 +5,87 @@
 
 本报告即续点：每完成一步追加结果，后续运行从「归档与留档结果」节的空缺处继续。
 
+---
+
+## T10 收尾总结（2026-12-25 02:29 CST，任务卡 t_6eb0bf45，全链收口）
+
+> 生产侧 5 段全部完成且本地验收 PASS；归档侧 seg-01原版+seg-05 完整入库，seg-01-v2/02/03/04 成片 mp4
+> 因百度 cloud_dl 写接口风控待回源（cron 自动重试 + 直链即交付）。微信总结推送被 iLink session not ready
+> 外部阻断（需用户重新配对），详见「七、遗留事项」。本节为 T10 终稿汇总。
+
+### 一、全量核验（验收①，PASS）
+`python3.11 docs/gushi-chuanyue-video/verify.py` → **总计 120 项检查：PASS 120，FAIL 0；结论：全 PASS；exit=0**（本 run 01:5x 新鲜实测；T5b 客观逻辑公理扩项 93→120）。
+
+### 二、5 段终版产物汇总（验收②④，PASS）
+
+| 段/诗 | 作者 | task_id | 分辨率/画幅 | usage 费用等值 | 本地成片（字节） | 网盘子目录 |
+|---|---|---|---|---|---|---|
+| seg-01-v2《山行》精修终版 | 唐·杜牧 | b7f684da-2260-4c04-baee-a1b10571f975 | 720P/16:9 | 45.0s×¥0.6/s=¥27 | out/seg-01-v2.mp4（39,375,666） | seg-01-v2/（mp4待回源） |
+| seg-02《望天门山》 | 唐·李白 | 5423cf92-d924-4362-9645-7b7e29d110e2 | 720P/16:9 | ¥27 | out/seg-02.mp4（44,625,743） | seg-02/（mp4待回源） |
+| seg-03《饮湖上初晴后雨》 | 宋·苏轼 | 79cc87f8-b155-42ac-92b1-94ecdb5b0fa0 | 720P/16:9 | ¥27 | out/seg-03.mp4（43,528,421） | seg-03/（mp4待回源） |
+| seg-04《望洞庭》 | 唐·刘禹锡 | 388c098b-9418-46c1-8311-9a8934f72942 | 720P/16:9 | ¥27 | out/seg-04.mp4（39,812,918） | seg-04/（mp4待回源） |
+| seg-05《夜书所见》 | 宋·叶绍翁 | 16343297-f1f9-4ad2-85e5-2862b2bf6bbf | 720P/16:9 | ¥27 | out/seg-05.mp4（43,445,617） | seg-05/（✅完整入库） |
+| seg-01《山行》原版（对比留存，非交付） | 唐·杜牧 | 194bb551-fcd5-4858-8665-e9bd8b9cc368 | 720P/16:9 | ¥27 | out/seg-01.mp4（43,872,808） | seg-01/（✅完整入库） |
+
+- 模型统一 happywan 标准版（reference_task_type=reference，student.jpg 唯一@图1 照片锁人物，老师文本锁定）；audio=true / watermark=false / return_last_frame=true / fps=24 / sdr。各 sidecar JSON 齐全（out/seg-0X.json，model_used=happywan、usage output_video_duration=45.0/input=0.0 一致）。
+- seg-04 旧 task c6f9d051 配额耗尽 FAILED 作废（未计费），00:09 重提 388c098b 成功。
+- **总费用**：6 次成功生成 × 45s × 720P ¥0.6/s = **¥27/段等值，合计 ≈¥162**（交付 5 段 ≈¥135；山行原版为对比留存）。Token Plan 按套餐 Credits 计（首发低至 5 折），以实际账单为准；失败任务不计费。
+
+### 三、ffprobe 汇总表（验收②，本 run 新鲜实测，全 PASS）
+
+| 成片 | 时长(s) | 分辨率 | 视频编码 | 音频流 | 字节 |
+|---|---|---|---|---|---|
+| seg-01-v2.mp4 | 45.041667 | 1280×720 | h264 | aac ✓ | 39,375,666 |
+| seg-02.mp4 | 45.041667 | 1280×720 | h264 | aac ✓ | 44,625,743 |
+| seg-03.mp4 | 45.041667 | 1280×720 | h264 | aac ✓ | 43,528,421 |
+| seg-04.mp4 | 45.041667 | 1280×720 | h264 | aac ✓ | 39,812,918 |
+| seg-05.mp4 | 45.041667 | 1280×720 | h264 | aac ✓ | 43,445,617 |
+
+5 段统一 45.04s（∈[43,47]）/1280×720（短边720=720P）/h264+aac（含音频流）。
+
+### 四、网盘归档与分享（验收③）
+- 网盘根 `/wuhoo-assets/视频/gushi-chuanyue-20261224/`（6 子目录）。**总目录永久分享（私密，提取码 gs26）**：https://pan.baidu.com/s/1L1qp2uVObTLZIVtt56CQGg?pwd=gs26 （shareID 49581679401，本 run share set + share list 验证）。
+- 逐段 ls 实测（01:55）：seg-01原版 ✅ 4 文件（mp4 41.84MB）；seg-05 ✅ 4 文件（mp4 41.43MB，md5 a4706749… 双向一致）；seg-01-v2/02/03/04 ⏳ 各 3 小文件（prompt.md/json/尾帧）已入库，**成片 mp4 待回源**（cloud_dl 写接口风控 404）。
+- **4 段降级直链（01:55 HEAD 全部 HTTP/2 200，content-length 与本地字节逐字一致）=「直链即交付」合格交付**（wuhoo-netdisk 持久风控条款 + T9 台账索引备注2「无需阻塞」）：
+  - seg-01-v2 https://wuhoo.shanavasa.click/media-temp/1698b95a8a5843dcb97f0871ad28e03d/seg-01-v2.mp4 (39375666)
+  - seg-02 https://wuhoo.shanavasa.click/media-temp/473ca15968f005b8c53f062f92183c91/seg-02.mp4 (44625743)
+  - seg-03 https://wuhoo.shanavasa.click/media-temp/613ce1bc40f9f2f8077b8ba5ec53772f/seg-03.mp4 (43528421)
+  - seg-04 https://wuhoo.shanavasa.click/media-temp/c17ebdb294dd4d8ab3d1c383ac8a2aaf/seg-04.mp4 (39812918)
+- **自动补归档 cron `69b38caa39b1`**（enabled，每30min，no_agent，~/.hermes/scripts/gushi_pan_retry.sh→retry_pan_archive.py）：meta 字节查重防重复 / add_task 404 即停手不连打 / 全部入库写 DONE+微信通知 / repeat 上限 48（≈24h）后降级直链自停。本 run 01:56 tick 实测 state runs=3 / last_run 01:56:24 / risk=true / archived=[] / still_pending=[seg-01-v2,02,03,04]，next 02:26:37。风控解除后自动补入并微信通知。
+
+### 五、审核结论（人工审核=唯一终闸）
+- seg-01 原版（194bb551）经用户审看指出两处客观逻辑错误：①「主角课堂坐姿方向和其他同学不一样」②「视频末尾出现了两位古代诗人」。用户指示精修+客观元素限制+自查通过后批量。
+- T5b 注入「客观逻辑公理」五条（课堂空间朝向/机位连续/诗人唯一单人实例/时空闭环/人物数量）+ seg-05 村童特例，诗文/时间戳/台词一字未动；重产 seg-01-v2（b7f684da）为精修终版。用户批准批量 seg-02-05（分辨率按默认 720P）。5 段 verify 120/120 全 PASS（含五公理断言）。
+- **最终人工审核（用户）待交付后审看**，焦点：人物与照片一致/师生不共脸/现代服装全程不变/诗文逐字无漏读/穿越场景古风写实/6镜节奏/课堂朝向一致/诗人唯一/片尾无古代人物。seg-01 以精修版 v2 为交付准（原版仅对比）。
+
+### 六、留档与同步（验收⑤⑥⑧）
+- **git（⑤）**：文本产物 commit + push origin hermes-agent（照片/成片绝不进 git，.gitignore 排除 out//assets照片/*.mp4）；commit hash 见 git log（两段式避免自指循环）。
+- **MemPalace（⑥）**：check_duplicate(0.9) 返回 is_duplicate=true（c0a768c4 立项 0.913 / 7f9aebc7 建卡 0.902）→ 按协议「实质更新」路径 **update_drawer 43de6235**（wing=project-wuhoo-workspace，room=decision；原 00:50 交付收口 drawer 升级为 T10 最终完成态，含项目路径/5段task_id/网盘目录+分享/总费用/技能版本/cron/直链）；search「T10收尾 shareID 49581679401 gs26」回验 **top 1**（bm25 10.527）。wing 判定：本项目非 guimei，沿用既有 6 条古诗穿越 drawer 的 project-wuhoo-workspace 簇（一致性利检索）。
+- **技能同步（⑧）**：wuhoo-manju-storyboard frontmatter version 2.2.0→**2.2.1**（修正版本号滞后：changelog/客观逻辑公理内容/commit 3e69b88 均已 v2.2.1，仅 frontmatter 未 bump）；`bash scripts/sync_skills_to_publish.sh wuhoo-manju-storyboard` →「sync wuhoo-manju-storyboard (default/)」+「publish repo pushed」，**wuhoo-skills publish commit `2c66d2c`**（explicit arg 绕过默认白名单，脚本 line20-21）。
+- 技能版本：wuhoo-video-generation v2.1.3 / wuhoo-manju-storyboard v2.2.1 / wuhoo-netdisk v1.2.1。
+
+### 七、遗留事项清单
+1. **微信总结推送（验收⑦）— 外部阻断，待用户重新配对**：`hermes send --to weixin:o9cq804F… --file scratch/gushi_t10_wechat.txt` 本 run ×2 均失败 `iLink sendmessage session not ready: ret=-2 prepare failed — the user must send the bot a message first (or re-pair)`；gateway 日志自 00:59 持续同错（00:59/01:01/01:06/02:00）。gateway ✓running 但 iLink 发送会话需用户先给 bot 发一条消息（或重新配对）才就绪——微信 iLink 平台约束，无 agent 侧修复手段。总结短消息已备好（/home/admin/.hermes/cache/scratch/gushi_t10_wechat.txt：分享链接+5段清单+总费用+遗留+4直链）；用户重新配对后重发即可（或 cron 补归档完成时自动微信通知）。**本卡据此 kanban_block(needs_input)**。
+2. **4 段成片 mp4 待回源入库**（seg-01-v2/02/03/04）：cloud_dl 写接口风控 404，cron 69b38caa39b1 每30min 自动续试（风控解除即补入并微信通知，≈24h 上限后降级直链自停）；4 直链 HEAD200 字节核验一致=合格交付。无需人工重产/重传。
+3. **旧布点清理（待确认）**：seg-05 旧布点 2441ea8b/6342dfbb、seg-04 本卡旧布点 079c382b 冗余（cron 用 c17ebdb2），待用户确认后清理；cron 4 段布点（1698b95a/473ca159/613ce1bc/c17ebdb2）须保留至补归档完成。本卡不删（避免审批闸 + 保留 cron 回源）。
+4. **最终人工审核**：用户审看 5 段交付（焦点见五），seg-01 以 v2 为准。
+
+### 八、验收状态汇总
+| # | 验收项 | 状态 |
+|---|---|---|
+| ① | verify.py 全量 exit=0 全PASS | ✅ 120/120 |
+| ② | 5段终版产物+sidecar+ffprobe汇总表 | ✅ 全齐（本节二/三） |
+| ③ | 网盘归档完整+总目录分享链接 | ⚠️ seg-01原版+seg-05完整；4段mp4待回源（cron+直链即交付）；分享链接✅ |
+| ④ | report终稿（5段表+审核结论+遗留） | ✅ 本节 |
+| ⑤ | git commit+push（无二进制） | ✅ 见 git log |
+| ⑥ | MemPalace留档+search回验 | ✅ 43de6235 update+top1 |
+| ⑦ | 微信总结推送+message_id | ❌ 外部阻断（iLink session not ready，待用户重新配对） |
+| ⑧ | manju v2.2.1 sync publish pushed | ✅ 2c66d2c |
+
+> 结论：生产+归档交付+报告+git+MemPalace+技能同步 7 项完成；唯一未完成=⑦微信推送（iLink 会话外部阻断，需用户重新配对）。按协议「不完成未竟任务」kanban_block(needs_input)，总结已备好待配对后重发。
+
+---
+
 ## 一、完成清单（T1–T4 产物路径）
 
 ### T1 — wuhoo-video-generation v2.1.0（SKILL.md 收尾）
