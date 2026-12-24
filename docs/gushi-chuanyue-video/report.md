@@ -698,6 +698,93 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
 - **结论**：seg-05 无任何归档遗留；证据已落本节并 commit（仅 report.md 文本，锚点 append）。
   本卡完成后释放下游 t_1cdd19a4（台账收尾，有效工作）与根卡 t_c98a6f52（T9）。
 
+### 台账收尾：7 条验收标准逐条证据（t_1cdd19a4，2026-12-25 01:22–01:26 实测，零 API/零配额/零微信）
+
+- **卡面定性**：本卡为 T9 分解的台账收尾（有效工作，非陈旧分解）。生产/下载/归档动作均已于
+  12-24 完成（见上方各节）；本 run 只对既有产物做新鲜复核（verify / ffprobe / sidecar / 网盘 ls /
+  直链 HEAD / kanban comment 线程），未调用 gen_video.py、未上传/回源、未发微信。
+  未运行 retry_pan_archive.py（该脚本含 add_task 写操作与 DONE 时微信通知，属 cron 通道，非本卡职权）。
+
+**7 条唯一验收标准逐条判定（7/7 全 PASS）**：
+
+| # | 验收标准 | 判定 | 证据摘要（本 run 新鲜实测，历史证据注明出处） |
+|---|---|---|---|
+| ① | 前置确认：seg-01–04 完成节 / assets/student.jpg / .gitignore 排除 out/ 与照片 | **PASS** | 完成节全在档（全文复核）；student.jpg 196,210B JPEG 1080×1320；git check-ignore 双命中（详见下） |
+| ② | `python3.11 verify.py --seg 5` exit=0（收尾再跑一次） | **PASS** | 本 run 01:22 新鲜执行：24/24 PASS，FAIL 0，exit=0 |
+| ③ | --submit-only 的 task_id 已落盘 + comment | **PASS** | submit.log + sidecar + report 提交节（commit 2b537ea）+ T9 根卡 18:56 comment 原文含 task_id |
+| ④ | ffprobe 时长 43–47s / 短边=批量分辨率 / 含音频流；sidecar 含 task_id/usage | **PASS** | 本 run 01:22 复测：45.041667s / 1280×720 短边 720=720P / h264+aac；sidecar task_id/usage 齐全一致 |
+| ⑤ | 网盘日期目录/seg-05/ 内 prompt.md+成片，BaiduPCS-Go ls 已验证 | **PASS** | 本 run 01:24 新鲜 ls：4 文件配对齐全（mp4 41.43MB @12-24 20:25:09）；父卡 meta 字节+双向 md5 一致 |
+| ⑥ | report.md seg-05 节 + git commit（仅文本） | **PASS** | 本节即台账；git add 仅 report.md，commit hash 见 git log；提交前 status 复核无二进制暂存 |
+| ⑦ | 本卡未发微信 | **PASS** | 本 run 零 hermes send/微信通道调用；汇总推送由 T10（t_6eb0bf45）统一执行 |
+
+**逐条证据展开**：
+
+- **① 前置确认**：
+  - seg-01–04 完成节全在档（本 run 全文复核，节名定位）：seg-01=第七节试产「成片验证（验收标准⑤，全 PASS）」
+    + seg-01-v2 重产节「出片与断言（验收④，PASS）」；seg-02=「出片与验收（验收④，PASS，19:28 实测）」；
+    seg-03=「出片与断言（验收④，PASS）」；seg-04=「出片与断言（验收④，PASS，2026-12-25 00:37 实测）」。
+    与前置卡 t_a6b9f221 00:40 盘点结论互证。
+  - assets/student.jpg：本 run ls+file 实测 196,210B、JPEG 1080×1320（短边 1080≥720）；
+    老师文本锁定无照片，media 仅 1 张 @图1。
+  - .gitignore：本 run `git check-ignore -v` 实测 out/seg-05.mp4 → `.gitignore:2:out/`；
+    assets/student.jpg 与 student-original.jpg → `.gitignore:3:assets/*.jpg`；另排除 assets/*.jpeg|png、*.mp4。
+- **② verify 收尾再跑**：`env -u PYTHONPATH python3.11 verify.py --seg 5`（01:22）→
+  「总计 24 项检查：PASS 24，FAIL 0；结论：全 PASS」，verify_exit=0。含五公理关键词、村童特例
+  「两个村童/不是诗人」、诗文逐字「知有儿童挑促织」、6 镜时间戳 [(0,7),(7,11),(11,18),(18,34),(34,39),(39,45)]、
+  「图2」负向断言。python 走 terminal 的 python3.11 并剔除 PYTHONPATH（遵卡面环境条款）。
+- **③ task_id 落盘 + comment**：task_id=**16343297-f1f9-4ad2-85e5-2862b2bf6bbf**（12-24 18:51:04 提交）。
+  落盘三处：out/seg-05-submit.log 原文「Task submitted: 16343297-f1f9-4ad2-85e5-2862b2bf6bbf
+  (model_used=happywan)」（本 run cat 复核）；sidecar out/seg-05.json task_id 一致（本 run python3.11 读取）；
+  report「提交（验收③，PASS）」节（commit 2b537ea）。comment 两处：T9 根卡 t_c98a6f52 comment 线程
+  12-24 18:56 条原文含 task_id 与全参数（本 run kanban_show 复核）；提交子卡 t_009a100e 收尾核对 comment（00:59）。
+- **④ ffprobe + sidecar（本 run 01:22 新鲜复测，零 API）**：
+  - format duration=**45.041667s ∈ [43,47] PASS**；size=43,445,617B 与 ls 实测一致；
+  - 视频流 **h264 1280×720**，短边 720=批量分辨率 **720P**（出处：T5b「批量批准与分辨率」节 L262–263，
+    用户批准批量、分辨率未另行拍板按默认 720P）**PASS**；
+  - **音频流 aac 存在 PASS**；
+  - sidecar out/seg-05.json：task_id 一致｜model_requested=model_used=happywan（无回退）｜
+    usage={duration:45.0, SR:720, fps:24, ratio:16:9, video_count:1, output_video_duration:45.0,
+    input_video_duration:0.0, dynamic_range:sdr}｜submit 18:51:03.862 → end 19:00:18.408｜prompt 3147 chars。
+- **⑤ 网盘配对归档（本 run 01:24 新鲜 ls）**：`/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-05/` 4 文件：
+  prompt.md 11.45KB（12-24 19:16:38）/ seg-05.json 9.91KB / **seg-05.mp4 41.43MB（20:25:09）** /
+  seg-05_lastframe.jpg 39.94KB → prompt.md+成片配对齐全 **PASS**。精确字节与 md5 由父卡 t_ca8e7749
+  01:10 meta 双向核对：mp4=43,445,617B / a470674904b8142d782a865d01a74c87；prompt.md=11,723B /
+  a7f5916420bce7240e0b7984a81e5f5d，均与本地 md5sum 逐字一致（commit e4dddd3）。
+- **⑥ report + commit（仅文本）**：本节为 seg-05 台账收尾记录；git add 仅
+  docs/gushi-chuanyue-video/report.md，commit hash 见 git log（两段式避免「报告记录自身 hash」循环依赖）；
+  提交前 git status 复核无照片/成片/out/ 产物被暂存（.gitignore 双命中已在①实测）。
+- **⑦ 未发微信**：本 run 零微信调用；批量汇总推送由 T10（t_6eb0bf45）统一执行。
+
+**结论行：seg-05 完成（7/7 PASS）/ 批量 5 段生产侧全部完成。**
+5 段（seg-01 以精修版 v2 为最终交付版）全部出片且本地验收 PASS——6 个本地成片全在盘、ffprobe 全 PASS
+（本 run ls 复核字节数与在档记录一致）。**归档侧如实区分**：seg-01（原版）与 seg-05 网盘配对完整；
+seg-01-v2 / seg-02 / seg-03 / seg-04 的成片 mp4 仍待回源入库（百度 cloud_dl 写接口风控；
+cron `gushi_pan_retry.sh`（no-agent，每 30min）自动重试中，本 run 01:22 查 state：runs=1 /
+last_run 00:49:40 / risk=true / 无 DONE 标志）。4 条降级直链本 run HEAD 全部 200 且
+content-length 与本地字节逐字一致（见下表），按技能「直链即交付」口径本身即合格交付。
+**汇总推送由 T10（t_6eb0bf45）统一执行，本卡未发微信。**
+
+**批量 5 段归档目录与 task_id 索引（供 T10 直接引用；网盘根=/wuhoo-assets/视频/gushi-chuanyue-20261224/）**：
+
+| 段/诗 | task_id | 本地成片（字节） | 网盘子目录 | 归档状态（本 run 01:24 ls） | 降级直链（本 run HEAD 200 实测） |
+|---|---|---|---|---|---|
+| seg-01《山行》原版 | 194bb551-fcd5-4858-8665-e9bd8b9cc368 | out/seg-01.mp4（43,872,808） | seg-01/ | ✅ 完整 4 文件（sha256 回传校验一致 0a7d0aaa…；7 天分享 https://pan.baidu.com/s/1fIBabKDI94xprpG4phg4HA?pwd=7ba3） | 无需（已入库） |
+| seg-01-v2《山行》精修最终版 | b7f684da-2260-4c04-baee-a1b10571f975 | out/seg-01-v2.mp4（39,375,666） | seg-01-v2/ | ⏳ 小文件 3 件齐，mp4 待回源 | https://wuhoo.shanavasa.click/media-temp/1698b95a8a5843dcb97f0871ad28e03d/seg-01-v2.mp4 |
+| seg-02《望天门山》 | 5423cf92-d924-4362-9645-7b7e29d110e2 | out/seg-02.mp4（44,625,743） | seg-02/ | ⏳ 小文件 3 件齐，mp4 待回源 | https://wuhoo.shanavasa.click/media-temp/473ca15968f005b8c53f062f92183c91/seg-02.mp4 |
+| seg-03《饮湖上初晴后雨》 | 79cc87f8-b155-42ac-92b1-94ecdb5b0fa0 | out/seg-03.mp4（43,528,421） | seg-03/ | ⏳ 小文件 3 件齐，mp4 待回源 | https://wuhoo.shanavasa.click/media-temp/613ce1bc40f9f2f8077b8ba5ec53772f/seg-03.mp4 |
+| seg-04《望洞庭》 | 388c098b-9418-46c1-8311-9a8934f72942（旧 c6f9d051 配额 FAILED 作废） | out/seg-04.mp4（39,812,918） | seg-04/ | ⏳ 小文件 3 件齐，mp4 待回源 | https://wuhoo.shanavasa.click/media-temp/c17ebdb294dd4d8ab3d1c383ac8a2aaf/seg-04.mp4 |
+| seg-05《夜书所见》 | 16343297-f1f9-4ad2-85e5-2862b2bf6bbf | out/seg-05.mp4（43,445,617） | seg-05/ | ✅ 完整 4 文件（md5 a470674904b8142d782a865d01a74c87 双向一致） | 无需（已入库；旧布点 2441ea8b/6342dfbb 留待 T10/用户确认后清理） |
+
+- 索引备注 1：seg-04 直链以 retry_pan_archive.py 登记的 token **c17ebdb2…** 为准（本 run HEAD 200、
+  content-length=39,812,918 实测）；上方 RESUME v4 所记 079c382b… 为旧布点 token，已被新布点替代。
+- 索引备注 2：待回源 4 段的入库由 cron gushi_pan_retry.sh 自动续试（meta 查重防重复、404 即停不连打、
+  全部入库写 DONE 并微信通知——该通知属 cron 通道，与本卡「不发微信」无涉）；T10 汇总时若仍未入库，
+  按「直链即交付」把上表直链随汇总推送给用户即可，无需阻塞。
+- 索引备注 3：seg-01 最终交付口径=精修版 v2（用户 T5b 拍板重产）；原版完整归档仅供对比，
+  T10 推送审核应以 v2 为准（v2 两处逻辑修复：课堂朝向统一/诗人唯一+片尾无古代人物）。
+- hotspot: docs/gushi-chuanyue-video/report.md — 本节为锚点 append（t_ca8e7749 节末与 seg-03 节之间），
+  未整文件重写，遵守四卡并行期既定纪律。
+
 ---
 
 ## seg-03《饮湖上初晴后雨》批量（T7，2026-12-24，任务卡 t_73477064）
