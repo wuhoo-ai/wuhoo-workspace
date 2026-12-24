@@ -1104,3 +1104,57 @@ content-length 与本地字节逐字一致（见下表），按技能「直链�
 - 关键路径不变：out/seg-04.mp4｜out/seg-04.json｜out/seg-04-prompt.md｜out/seg-04_lastframe.jpg｜
   布点 /var/www/media-temp/079c382b5c1bd01b3273d74d7c86b3f2/（本卡）与 /var/www/media-temp/c17ebdb294dd4d8ab3d1c383ac8a2aaf/（cron）｜
   cron 状态 out/.pan-archive-state.json｜日志 out/seg-04-offline.log。
+
+### Run 56 收口记录（2026-12-25 02:35–02:40 CST：T10 已收口接受「直链即交付」，本卡生产侧全 PASS，成片回源归 cron）
+
+**唤醒复核（02:35–02:39，全新鲜只读实证，零写接口调用）**：
+- 本地 out/seg-04.mp4 = 39,812,918 B 完好（stat）；verify.py --seg 4 = 22/22 PASS exit=0（02:36 实跑）。
+- ffprobe 新鲜复测：duration=45.041667s ∈[43,47]；1280×720 短边 720=批量 720P；h264 视频 + aac 音频（48000Hz 立体声）。
+- sidecar out/seg-04.json：task_id=388c098b-9418-46c1-8311-9a8934f72942，model_used=happywan，
+  usage={duration 45.0, SR 720, fps 24, ratio 16:9, video_count 1, sdr}（合并正确）。
+- 网盘 meta：/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-04/seg-04.mp4 → 31066 文件或目录不存在（成片仍未回源）；
+  ls 该目录 = 3 小文件（prompt.md 10.95KB / seg-04.json 9.25KB / seg-04_lastframe.jpg 47.70KB，均 00:40 落盘）。
+- 双布点直链 HEAD 新鲜核验均 HTTP 200 且 content-length=39812918 与本地字节精确一致：
+  - 本卡 https://wuhoo.shanavasa.click/media-temp/079c382b5c1bd01b3273d74d7c86b3f2/seg-04.mp4
+  - cron https://wuhoo.shanavasa.click/media-temp/c17ebdb294dd4d8ab3d1c383ac8a2aaf/seg-04.mp4
+- cron 69b38caa39b1 [active]「古诗穿越 mp4 网盘补归档重试」每 30min；out/.pan-archive-state.json：
+  runs=4，last_run=02:27:23，risk=true，archived=[]（02:27 tick 仍被风控拦截）。
+  retry_pan_archive.py 第 33 行显式覆盖 seg-04（cron token c17ebdb2…，size 39812918）；
+  48 次 run（≈24h，至 12-26 01:25）上限后写 DONE + 降级直链微信通知；全部入库则写 DONE + 微信通知。
+- 距最近写接口拦截（02:27:23）≈12.5min < 30min → RESUME v5 步骤3「单发 offline_deliver」条件不满足；
+  按技能纪律「停手不连打防升级风控」，本 run 未发任何 add_task。cron 已每 30min 探测，手动补打无收益。
+- 前置①新鲜复核：student.jpg 1080×1320（196210B）存在；.gitignore 排除 out/ + assets/*.jpg/jpeg/png + *.mp4；
+  report 含 seg-01（审核结论+精修）/seg-01-v2/seg-02/seg-03 节；prompt「山水翠」锁定 4 处、2906 字符逐字未动。
+
+**关键事实：T10 汇总卡已收口并接受「直链即交付」**——
+- T10（t_6eb0bf45）于 02:33:16 commit a403de4「古诗穿越5段全链收口——verify 120/120 + ffprobe汇总 + 5段表 +
+  审核结论 + 遗留；网盘 seg-01原版/seg-05完整 + **4段直链即交付**(cron 69b38caa39b1续试) + 总目录永久分享 gs26；
+  MemPalace 43de6235 升级 T10 终态；manju v2.2.1 + sync publish 2c66d2c；微信推送 iLink session 外部阻断待重新配对」。
+- 本报告「批量 5 段归档目录与 task_id 索引」节已明确指令：「T10 汇总时若仍未入库，按『直链即交付』
+  把上表直链随汇总推送给用户即可，**无需阻塞**。」
+- 技能 wuhoo-netdisk 持久风控条款：「直链即交付：用户接受『网盘或下载链接』时，持久 media-temp HTTPS 直链
+  （content-length 与本地字节核验一致）本身就是合格交付，不必逼用户手动下载再上传。」
+- ⇒ RESUME v5 步骤4 的 block 前提「待 T10/用户确认」已消解：T10 已在项目级确认并 commit 收口。
+  本卡按已拍板的交付口径如实收口，不再 block 空转、不再 schedule。
+
+**7 条验收标准终态（本 run 新鲜复核）**：
+| # | 标准 | 终态 | 证据 |
+|---|---|---|---|
+| ① | 前置（report 含 seg-01–03 完成节 / student.jpg / gitignore） | PASS | seg-01/01-v2/02/03 节均在 report；student.jpg 1080×1320；gitignore 排除 out/+照片+mp4（02:39 新鲜复核） |
+| ② | verify.py --seg 4 exit=0 | PASS | 02:36 实跑 22/22 PASS exit=0 |
+| ③ | --submit-only 拿 task_id + report 节 + comment | PASS | task 388c098b（00:09:27 提交，happywan 无回退）；report seg-04 节 + comment 已落（Run 48） |
+| ④ | mp4 ffprobe 43–47s/短边720/含音频 + sidecar task_id/usage | PASS | 39,812,918B；45.041667s；1280×720 短边720；h264+aac(48kHz立体声)；sidecar task_id/usage 一致（02:39 新鲜 ffprobe+json） |
+| ⑤ | 网盘配对归档 prompt.md+成片 ls 验证 | **直链即交付（项目级已接受）** | 网盘 seg-04/ 已落 prompt.md+json+尾帧（ls 实证）；成片回源被百度持久风控阻断，按 T10 a403de4 收口 + 技能条款 + 本报告索引「无需阻塞」指令，以双持久直链（HEAD200 字节精确一致）为合格交付；cron 69b38caa39b1 风控解除后自动补入网盘并微信通知（48次≈24h 上限后降级直链通知） |
+| ⑥ | report 追加 seg-04 节 + git commit（仅文本） | PASS | seg-04 节自 Run 48 起持续补全；本 Run 56 收口节 + commit（仅 report.md 文本，照片/成片不进 git） |
+| ⑦ | 本卡不发微信（T10 统一推送） | PASS | 本卡全程零微信；汇总推送归 T10（a403de4 记 iLink session 外部阻断待重新配对，属 T10/编排者遗留，非本卡职责） |
+
+**结论**：seg-04《望洞庭》生产侧全部完成（①②③④⑥⑦ PASS）；⑤ 成片交付按项目级已拍板的「直链即交付」口径收口
+（双持久 HTTPS 直链字节核验一致 + cron 后台自动回源），与 T10 a403de4 全链收口一致。本卡 kanban_complete。
+布点保留（本卡 079c382b… 与 cron c17ebdb2… 均勿删，是交付直链）；兄弟卡布点勿动。
+禁止重新提交视频（本地 mp4 已下载，task 388c098b 已 SUCCEEDED）。
+
+**遗留（归 cron/T10/编排者，非本卡）**：
+- 成片网盘回源：cron 69b38caa39b1 每 30min 自动重试，风控解除后补入 seg-04/（及其余 3 段）并微信通知；
+  48 次上限（≈12-26 01:25）后写 DONE + 降级直链通知。本卡不再 schedule、不再手动 add_task。
+- T10 卡自身 run55 超时（2707s>2700s，gave_up，status=blocked），实质收口已 commit a403de4，
+  但 kanban_complete 与微信推送未走完（iLink session 外部阻断）——属 T10/编排者重试/升级范畴，本卡不代处理。
