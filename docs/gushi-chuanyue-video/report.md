@@ -754,3 +754,14 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
 - 网盘注意：兄弟卡 seg-01-v2/02/03/05 的 nginx 布点仍保留（等用户/T10），**勿动它们的 token 目录**；
   12-24 晚 add_task 曾被百度风控打成 404 HTML（>10 次连打后全线 404），本 run 距风控已 >4.5h，
   先试一次 --offline；若仍 404/vcode → 立即停手不连打，降级=布点直链记入本节+comment 交 T10 投递（本卡不发微信）。
+- **风控已解除旁证（00:16 实测）**：seg-05.mp4（41.43MB）已于 12-24 20:25:09 经 cloud_dl 成功落盘
+  /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-05/（网盘 ls 确认）；seg-02/03/01-v2 目录仍只有小文件
+  （各自卡等用户/T10，本卡不代处理）。网盘登录态正常（who/quota OK）。
+
+### 有界续查记录（Run 48，task 388c098b）
+- 续查#1（00:12→00:22，--max-wait 540）：RUNNING 排队/生成中，超时退出（out/seg-04.resume3.log）。
+- 续查#2（00:24→00:33，--max-wait 540）：仍 RUNNING，超时退出（out/seg-04.resume4.log）。
+  提交至此时已 24min，与 seg-02 当时 ~35min 出片节奏一致，属 happywan 45s 正常排队，非异常。
+- 续查#3（00:34 起，--max-wait 540，最后一次）：日志 out/seg-04.resume5.log。
+  若仍超时 → 按等待条款写 RESUME block/schedule（task 仍 RUNNING 则禁止重新提交，续查即可）。
+- prompt.md 构建脚本已备好：out/build_prompt_md_seg04.py（含 sidecar 合并断言+ffprobe 断言+逐字校验）。
