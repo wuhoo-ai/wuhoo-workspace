@@ -1,0 +1,6 @@
+# 隐私：照片与成片不进 git（孩子照片仅用于本教育视频）
+out/
+assets/*.jpg
+assets/*.jpeg
+assets/*.png
+*.mp4

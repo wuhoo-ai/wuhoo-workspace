@@ -1,11 +1,13 @@
 #!/usr/bin/env python3.11
 # -*- coding: utf-8 -*-
-"""T3 古诗穿越 5 段分镜脚本自检（唯一验收标准）。
+"""T3 古诗穿越 5 段分镜脚本自检（唯一验收标准；T5a 单照片适配后）。
 
-断言（对照 T3 任务书）：
+断言（对照 T3 任务书 + T5a 单照片适配）：
   ① 8 文件存在：README.md / storyboard.md / assets/README.md / 5 段 prompt
   ② 每段 prompt 含该段诗文全文逐字 substring（原文以任务书为准，勿凭记忆）
-  ③ 每段含「图1」「图2」绑定与「不能共用同一张脸」「服装」一致性关键词
+  ③ 每段含「图1」（学生唯一参考照片）绑定、「不能共用同一张脸」「服装」一致性关键词，
+     以及老师文本锁定关键词「米白色针织开衫」、学生下装锁定「浅色休闲长裤」；
+     负向断言：「图2」不得出现（双照片方案已废弃，老师改文本锁定）
   ④ 每段 6 个镜头时间戳正则解析后首尾相接覆盖 0–45s
   ⑤ 5 段诗文与任务书逐字一致（下方 POEMS 即任务书原文转录，含标点）
 
@@ -14,6 +16,7 @@
 用法：
   python3.11 verify.py          # 全量验收
   python3.11 verify.py --seg 1  # 只查第 1 段（按段落盘时用）
+  python3.11 -m pytest verify.py -v  # pytest 等价入口（test_full_acceptance）
 退出码：0=全 PASS，1=有 FAIL。
 """
 import argparse
@@ -59,7 +62,7 @@ COMMON_LINES = [
     "背得真好！",
 ]
 
-CONSISTENCY_KEYWORDS = ["图1", "图2", "不能共用同一张脸", "服装"]
+CONSISTENCY_KEYWORDS = ["图1", "不能共用同一张脸", "服装", "米白色针织开衫", "浅色休闲长裤"]
 
 # 镜头时间戳格式：镜头N（mm:ss–mm:ss），全角括号 + en-dash
 SHOT_RE = re.compile(r"镜头([1-6])（(\d{2}):(\d{2})–(\d{2}):(\d{2})）")
@@ -93,6 +96,9 @@ def check_segment(n):
     for kw in CONSISTENCY_KEYWORDS:
         check(f"{label} 关键词「{kw}」（断言③）", kw in text)
 
+    # 断言③负向：单照片方案，「图2」不得出现（老师已改文本锁定）
+    check(f"{label} 负向断言：「图2」不出现（单照片方案）", "图2" not in text)
+
     # 断言④：6 镜时间戳解析 + 首尾相接覆盖 0–45s
     shots = SHOT_RE.findall(text)
     nums_ok = len(shots) == 6 and [s[0] for s in shots] == ["1", "2", "3", "4", "5", "6"]
@@ -118,6 +124,23 @@ def check_segment(n):
         check(f"{label} 通用台词「{line}」", f"「{line}」" in text)
 
 
+def run_all():
+    """全量验收：断言① 8 文件存在 + 5 段全部断言。返回 (total, fail_count)。"""
+    required = ["README.md", "storyboard.md", "assets/README.md"] + list(SEG_FILES.values())
+    for rel in required:
+        check(f"文件存在 {rel}（断言①）", (BASE / rel).is_file())
+    for n in range(1, 6):
+        check_segment(n)
+    return len(RESULTS), sum(1 for _, ok in RESULTS if not ok)
+
+
+def test_full_acceptance():
+    """pytest 入口：与脚本全量运行等价，要求全 PASS。"""
+    RESULTS.clear()
+    total, failed = run_all()
+    assert total >= 83 and failed == 0, f"{failed} FAIL / {total} checks"
+
+
 def main():
     parser = argparse.ArgumentParser(description="T3 古诗穿越分镜脚本自检")
     parser.add_argument("--seg", type=int, choices=range(1, 6), help="只检查指定段（1-5）")
@@ -126,12 +149,7 @@ def main():
     if args.seg:
         check_segment(args.seg)
     else:
-        # 断言①：8 文件存在
-        required = ["README.md", "storyboard.md", "assets/README.md"] + list(SEG_FILES.values())
-        for rel in required:
-            check(f"文件存在 {rel}（断言①）", (BASE / rel).is_file())
-        for n in range(1, 6):
-            check_segment(n)
+        run_all()
 
     total = len(RESULTS)
     passed = sum(1 for _, ok in RESULTS if ok)
