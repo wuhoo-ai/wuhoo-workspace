@@ -152,3 +152,101 @@ class TestFallbackDetection:
 
     def test_success_never_triggers(self):
         assert gv.model_unavailable({"http": 200, "json": {}}) is False
+
+
+class TestHappywanParameters:
+    def _args(self, **kw):
+        class A:
+            model = "happywan"
+            resolution = "720P"; ratio = "16:9"; duration = 45
+            audio = True; watermark = False; prompt_extend = False; seed = None
+            reference_task_type = "auto"; return_last_frame = False
+            output_format = "mp4"; dynamic_range = "sdr"
+        a = A()
+        for k, v in kw.items():
+            setattr(a, k, v)
+        return a
+
+    def test_duration_45_ok_46_rejected(self):
+        p = gv.build_parameters(self._args(), [])
+        assert p["duration"] == 45 and p["reference_task_type"] == "auto"
+        with pytest.raises(ValueError):
+            gv.build_parameters(self._args(duration=46), [])
+        with pytest.raises(ValueError):
+            gv.build_parameters(self._args(duration=1), [])
+        assert gv.build_parameters(self._args(duration=-1), [])["duration"] == -1
+
+    def test_no_seed_no_prompt_extend(self):
+        p = gv.build_parameters(self._args(seed=42, prompt_extend=True), [])
+        assert "seed" not in p and "prompt_extend" not in p
+
+    def test_4k_requires_prime(self):
+        with pytest.raises(ValueError, match="4K"):
+            gv.build_parameters(self._args(resolution="4K"), [])
+        p = gv.build_parameters(self._args(model="happywan-prime", resolution="4K",
+                                           ratio="UHD", dynamic_range="hdr"), [])
+        assert p["dynamic_range"] == "hdr" and p["ratio"] == "UHD"
+
+    def test_reference_mode(self):
+        media = [{"type": "reference_image", "url": "x"},
+                 {"type": "reference_image", "url": "y"}]
+        p = gv.build_parameters(self._args(reference_task_type="reference"), media)
+        assert p["reference_task_type"] == "reference"
+
+    def test_t2v_must_be_auto(self):
+        with pytest.raises(ValueError, match="auto"):
+            gv.build_parameters(self._args(reference_task_type="reference"), [])
+
+    def test_edit_forces_adaptive_and_smart_duration(self):
+        media = [{"type": "reference_video", "url": "https://x/v.mp4"}]
+        p = gv.build_parameters(self._args(reference_task_type="edit",
+                                           ratio="16:9", duration=10), media)
+        assert p["ratio"] == "adaptive" and p["duration"] == -1
+
+    def test_extend_video_only(self):
+        media = [{"type": "reference_video", "url": "https://x/v.mp4"},
+                 {"type": "reference_image", "url": "y"}]
+        with pytest.raises(ValueError, match="extend"):
+            gv.build_parameters(self._args(reference_task_type="extend"), media)
+
+    def test_return_last_frame_and_mov(self):
+        p = gv.build_parameters(self._args(return_last_frame=True, output_format="mov"), [])
+        assert p["return_last_frame"] is True and p["output_format"] == "mov"
+
+
+class TestHappywanCombo:
+    def test_ref_image_limit_50(self):
+        gv.validate_combo([{"type": "reference_image", "url": "x"}] * 50, "happywan")
+        with pytest.raises(ValueError):
+            gv.validate_combo([{"type": "reference_image", "url": "x"}] * 51, "happywan")
+
+    def test_file_link_rejected(self):
+        with pytest.raises(ValueError, match="file/link"):
+            gv.validate_combo([{"type": "link", "url": "https://x"}], "happywan")
+
+    def test_wan_limits_unchanged(self):
+        with pytest.raises(ValueError):
+            gv.validate_combo([{"type": "reference_image", "url": "x"}] * 11, "wan3.0-video")
+
+    def test_local_video_rejected_for_happywan(self, tmp_path):
+        p = tmp_path / "v.mp4"
+        p.write_bytes(b"\x00" * 1024)
+        with pytest.raises(ValueError, match="base64"):
+            gv.media_url(str(p), "video", "happywan")
+        url = gv.media_url(str(p), "video", "wan3.0-video")
+        assert url.startswith("data:video/mp4;base64,")
+
+
+class TestHappywanCli:
+    def test_help_surface(self):
+        r = subprocess.run(
+            [sys.executable, str(Path(gv.__file__).resolve()), "--help"],
+            capture_output=True, text=True, timeout=30)
+        assert r.returncode == 0, r.stderr
+        for token in ("happywan", "--reference-task-type", "--return-last-frame",
+                      "--output-format", "--dynamic-range", "4K"):
+            assert token in r.stdout, f"missing {token}"
+
+    def test_fallback_chain_defined(self):
+        assert gv.FALLBACK[gv.HAPPYWAN_PRIME] == gv.HAPPYWAN
+        assert gv.FALLBACK[gv.PRIME] == gv.STANDARD

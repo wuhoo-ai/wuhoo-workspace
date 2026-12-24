@@ -1,7 +1,7 @@
 ---
 name: wuhoo-manju-storyboard
 description: "Use when 把GDD故事线/剧情转成漫剧或故事视频的分镜提示词脚本. t2v多镜头直出主路线+角色文本锁定+人工审核终闸+网盘产物配对."
-version: 2.1.0
+version: 2.2.0
 category: default
 tags: ["wuhoo"]
 ---
@@ -43,6 +43,48 @@ GDD章节剧本 → ①选段立项 → ②分镜拆解(画面清单) → ③多
 shot-02（task 26c944d4，双闸 PASS）作为历史产物保留（网盘配对目录已归档）。
 背景：t2i 新出关键帧对布局硬约束（孤悬比例/破损细节/水墨消散/皮影接缝）三轮迭代实证难达标，
 且用户质疑其跨镜头统一性。templates/shot-prompt.md 仅留作历史参考，不再用于生产。
+
+## 照片参考锁人物分支（happywan reference 模式，非 guimei 项目）
+
+与 guimei t2v 文本锁定主路线**并列**的可选分支，不替代主路线；guimei 项目仍走
+wan3.0 t2v 直出（用户 11-18 拍板，上文一字不动）。
+
+**触发**：用户提供真人/角色照片，要求视频里锁定该人物的长相与衣着
+（如「古诗穿越教育视频」：语文老师+小学生主角用真人照片锁长相与衣着，
+诗人等角色自由发挥，风格古风+写实）。
+
+**路线**：`--model happywan --reference-task-type reference`（wuhoo-video-generation
+技能 gen_video.py）。`--ref-image` 传入顺序即 图1/图2…，**顺序不可乱**；prompt 按官方
+高级公式组织：**概要 + 参考素材绑定 + 整体设定 + 分镜设计**，用 `@图N` 绑定角色
+（「外貌、发型、服装完全参考@图1，全程不变」），每份素材写明沿用/调整/排除
+（如「不参考原图的背景」）。模板见 templates/multishot-r2v-photo.md。
+
+**照片要求**：
+- 人脸占比大、正面清晰、光线均匀，无墨镜/帽子遮挡；多视图可避免局部信息冲突。
+- **照片衣着即视频衣着**：锁衣着=全程不漂移；要换装须在绑定段显式写「服装改为…」，
+  否则默认沿用照片服装。
+- JPG/PNG（无透明通道）、短边≥720px（建议值）、单张≤30MB；API 硬限：单边
+  [240,8000]px、长宽比≤8:1、参考图上限 50 张。
+
+**无照片角色（诗人/路人）仍用文本锁定**：完整外貌描述+一致性声明
+（两人不共用一张脸/不换脸/服装不漂移），写法与主路线③的角色文本锁定段一致。
+跨段一致性可用 `--return-last-frame` 尾帧（happywan 专属，成功附尾帧 JPEG）
+或同批参考图。
+
+**45s 多镜头时间戳分镜**：比 wan3.0 的 30s 多 15s，可装完整
+「课堂→穿越→对诗→回归」弧；24fps；时间戳精确到 0.1s（00:00.0–00:07.5），
+首尾相接不跳段不重叠。台词用「」包裹，写原句+角色+声线+语种；重要台词注明
+防漏读条款（「语速舒缓，句间稍作停顿，清晰说完台词」）；每段时长必须容纳
+动作与台词量——内容过多会被压缩动作/加快语速/遗漏台词。
+
+**参数分离纪律沿用**：resolution/ratio/duration/audio 写参数单不进 prompt 正文
+（时间戳属创作内容保留在正文）。happywan **无 prompt_extend/seed**——提示词原样
+提交不会被智能改写；watermark 显式 false。
+
+**出处**：skills/shared/wuhoo-video-generation/references/happywan-api-contract.md
+（含官方 Prompt 指南要点）+ 官方 prompt 指南
+https://help.aliyun.com/zh/model-studio/happywan-video-generation-prompt-guide ；
+实例见 docs/gushi-chuanyue-video/（古诗穿越教育视频立项产物）。
 
 ## 输入资产（guimei 仓 ~/wuhoo-workspace/games/guimei/）
 
@@ -188,6 +230,7 @@ python3.11 $S --task-id <id> --output <目录>/<名>.mp4
   t2v 直传 9:16 实测被接受（11-18）。以实际提交为准，catalog/文档表都会滞后。
 - **禁词穿帮**：台词照录 GDD 已过 lint 的原文；新写台词必跑 08 禁词检查
   （掌柜/姑娘/谢谢/怎么/为什么/已经…25+禁词；语气词用么/罢/耶/喏/唔）。
+- **候选台词标点≠定稿标点（11-24 任氏批实证）**：任务卡/候选列表常写全角「？」，章节定稿实为半角「?」（如「他会来么?」）；同一句在题记与正文逗号全/半角也可能不同。逐字核对必须对章节文件做 substring diff（verify.py 式断言），不能信候选列表；出处取剧情落位场景的版本。
 - **项目名只写 guimei**：禁止自造中文名（用户铁律）；GDD 原文注释性别称不改不传。
 - **发光体语义污染**：wan 系模型爱把「透光」画成 neon/rim light；prompt 必须写
   「背光透射、暖色平面色块、镂空透亮」并在负向清单禁发光体。
@@ -206,11 +249,17 @@ python3.11 $S --task-id <id> --output <目录>/<名>.mp4
 - references/guimei-cinematic-mapping.md — 13记号→提示词映射表/风格锚/对白旁白纪律速查
 - references/industry-research.md — 业界漫剧与AI视频提示词案例/格式调研（出处列表）
 - templates/multishot-t2v.md — 多镜头 t2v 提示词模板（主路线）
+- templates/multishot-r2v-photo.md — 照片参考锁人物 r2v 模板（happywan reference 模式，非 guimei 项目分支：参数单+五段骨架+古诗穿越示例+提交命令）
 - templates/episode-storyboard.md — 立项单+分镜表模板
 - templates/shot-prompt.md — 单镜头 i2v 脚本模板（可选分支用）
 
 ## Changelog
 
+- v2.2.0 (2026-12-24): 新增「照片参考锁人物分支」（happywan reference 模式，非 guimei 项目）
+  + templates/multishot-r2v-photo.md 模板（参数单+五段骨架+古诗穿越示例+提交命令）；
+  依据 happywan-api-contract.md 官方高级公式（概要+参考素材绑定+整体设定+分镜设计）、
+  @图N 绑定、台词「」、时间戳 0.1s、防漏读条款；guimei 主路线（wan3.0 t2v 文本锁定，
+  用户 11-18 拍板）与 i2v 关闭段一字不动。
 - v2.1.0 (2026-11-18): 用户人工审核认可六镜 t2v 效果，生产方式固定
   （Token Plan wan3.0 t2v → 百度网盘）；i2v 首帧分支关闭（shot-02 留档历史）；
   归档上传改 --offline 离线下载回源通道；进入分镜提示词优化阶段。
