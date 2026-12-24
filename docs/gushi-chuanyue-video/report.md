@@ -572,3 +572,21 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
 - 网盘坑参照 seg-01-v2 节：cloud_dl 假完成 file_size=1 → list_task 按 source_url token 查重后重试；
   3 次失败 → 降级发 HTTPS 直链给用户，不 OCR；重跑前先 ls 防 (1) 重复文件。
 - hotspot: docs/gushi-chuanyue-video/report.md — T6新/T7/T8/T9 四卡并行追加段节（本卡只 append）。
+
+### 续查与配额耗尽记录（19:26 更新，RESUME v2）
+- 续查 #1（19:06:55→19:15:53，--max-wait 540）：仍 **PENDING**（排队；同时段 seg-05 已 19:01 出片、
+  seg-02 RUNNING），日志 out/seg-04.resume.log。
+- 续查 #2（19:23:30 起）：**task FAILED** ——
+  `Your token-plan 1-month quota has been exhausted. The quota will reset at 12-24 16:00:00 UTC.`
+  （= **12-25 00:00 CST**，4.5 小时后；日志 out/seg-04.resume2.log）。
+  FAILED 为终态，未生成不计费；task c6f9d051 作废，**下一 run 须重新提交新任务**（不能续查旧 task_id）。
+- sidecar out/seg-04.json 的 status 字段已手工改记 FAILED+quota_exhausted（原脚本未回写失败态）。
+- **RESUME v2（下一 run 照此执行）**：
+  1. 确认配额已重置（当前 ≥ 12-25 00:00 CST）；report.md 复核 seg-01–03 完成节（验收①）。
+  2. `python3.11 verify.py --seg 4` 复核（应仍 22/22）。
+  3. **重新提交**（同 seg-04 生产命令，--submit-only，--output out/seg-04.mp4）拿新 task_id →
+     立即更新本节 + kanban comment + commit（task c6f9d051 已作废，新 id 覆盖本节记录）。
+  4. 有界续查（≤3次，--max-wait 540，v2.1.2 轮询容错）→ ffprobe/sidecar 断言④（43–47s/短边720/h264+aac/含 usage）。
+  5. 网盘配对归档⑤ /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-04/（prompt.md+mp4+json+尾帧，
+     --offline 离线回源；cloud_dl 假完成 file_size=1 → list_task 查重后重试；3 次失败 → 降级 HTTPS 直链不 OCR）。
+  6. 本节补全（验收⑤⑥ PASS 记录）+ git commit 仅文本 → kanban_complete（不发微信，⑦）。
