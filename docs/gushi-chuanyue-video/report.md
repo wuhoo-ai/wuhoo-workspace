@@ -765,3 +765,15 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
 - 续查#3（00:34 起，--max-wait 540，最后一次）：日志 out/seg-04.resume5.log。
   若仍超时 → 按等待条款写 RESUME block/schedule（task 仍 RUNNING 则禁止重新提交，续查即可）。
 - prompt.md 构建脚本已备好：out/build_prompt_md_seg04.py（含 sidecar 合并断言+ffprobe 断言+逐字校验）。
+
+### 出片与断言（验收④，PASS，2026-12-25 00:37 实测）
+- 续查#3（00:34 起）于 **00:36 SUCCEEDED**，00:37 下载完成（提交→出片约 27min，日志 out/seg-04.resume5.log）。
+- **out/seg-04.mp4 = 39,812,918 B（38.0MB）**；尾帧 out/seg-04_lastframe.jpg = 48,843 B。
+- **ffprobe 断言全 PASS**：format duration **45.041667s ∈ [43,47]**；**1280×720** 短边 720 PASS；
+  **h264 + aac**（48000Hz 2ch，含音频流）PASS；fps=24。
+- **sidecar out/seg-04.json**（v2.1.1 合并正确）：task_id=388c098b-9418-46c1-8311-9a8934f72942｜
+  model_requested=model_used=happywan｜parameters 全（reference/720P/16:9/45/audio/watermark=false/return_last_frame）｜
+  usage={duration:45.0, SR:720, fps:24, ratio:16:9, video_count:1, output_video_duration:45.0,
+  input_video_duration:0.0, dynamic_range:sdr}｜prompt 2906 字符逐字。
+- 计价：usage=45.0s 即 720P ¥0.6/s ≈ **¥27**（Token Plan Credits 计）。
+- prompt.md 已生成：out/seg-04-prompt.md（11,209 B，含完整提示词逐字+参数单+重提记录+验收记录）。
