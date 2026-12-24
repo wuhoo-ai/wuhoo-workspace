@@ -179,18 +179,51 @@
   （时间戳 [(0,7),(7,11),(11,18),(18,34),(34,39),(39,45)]，后两句「」出现 3 次，负向「图2」不出现）。
 - `.gitignore` 核验：`out/`、`assets/*.jpg`、`assets/*.jpeg`、`assets/*.png`、`*.mp4` 均已排除。
 
-### 提交记录（崩溃续点 RESUME）
-- **task_id：`194bb551-fcd5-4858-8665-e9bd8b9cc368`**
-- model_used=happywan（标准版，无回退；未尝试 happywan-prime，12-24 探针已证 404）
+### 提交与生成记录
+- **task_id：`194bb551-fcd5-4858-8665-e9bd8b9cc368`**；model_used=happywan（标准版，无回退；
+  未尝试 happywan-prime，12-24 探针已证 404）
 - 参数：reference_task_type=reference｜720P｜16:9｜duration=45｜audio=true｜watermark=false｜
   return_last_frame=true｜media=assets/student.jpg（唯一一张，@图1；老师文本锁定无参考图）
 - prompt：segments/seg-01-shan-xing.txt 全文（6464B，逐字提交，happywan 无 prompt_extend）
-- 提交时间：2026-12-24 14:53 CST（SUBMIT_EXIT=0）
-- 状态：已提交入队，等待生成。续查命令（task_id 24h 有效）：
-  ```bash
-  cd ~/wuhoo-workspace/docs/gushi-chuanyue-video
-  python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-video-generation/gen_video.py \
-    --task-id 194bb551-fcd5-4858-8665-e9bd8b9cc368 --max-wait 540 --output out/seg-01.mp4
-  ```
-- 已完成步骤：预检①②③ → 提交④。下一步：有界续查下载 → ffprobe 断言⑤ →
-  网盘配对归档⑥（--offline）→ 微信审核包⑦ → 报告收尾+commit⑧。
+- 时间线（API 时间为准）：提交 2026-12-24 **14:56:07.736** → 完成 **15:07:32.984**（约 11 分 25 秒）
+  → 本地保存 15:09:06 | usage: duration=45.0s fps=24 SR=720 ratio=16:9 video_count=1
+  input_video=0.0s output_video=45.0s dynamic_range=sdr；video_url/last_frame_url 见 out/seg-01.json
+
+### 成片验证（验收标准⑤，全 PASS）
+- `out/seg-01.mp4` 43872808B（41.8MB）+ `out/seg-01_lastframe.jpg`（46064B 尾帧）+
+  `out/seg-01.json`（sidecar）+ `out/seg-01-prompt.md`（网盘配对用，自包含逐字 prompt+参数单+元数据）
+- ffprobe 断言：**duration=45.042s ∈ [43,47] PASS｜1280×720 短边 720 PASS｜h264 视频 + aac 音频流 PASS**
+- sidecar 断言：task_id=194bb551… / usage / video_url 三字段齐全 PASS
+- **坑+修复（已修技能 v2.1.1，commit f2f24b7）**：`--task-id` 续查路径的 sidecar 用续查 CLI
+  默认值写 model（原值 wan3.0-video-prime / parameters={}）；据提交 stdout（model_used=happywan）+
+  usage（fps=24、45s 超 wan3.0 上限 30s）修正为 happywan 及提交时实际参数，加 `sidecar_correction`
+  留痕；原始件本地留档 `out/seg-01.resume-raw.json`。gen_video.py 修复：`--submit-only` 写提交
+  sidecar（write_submit_sidecar），`--task-id` 续查同 task_id 合并（load_prev_sidecar）；
+  新增 TestResumeSidecarMerge 3 测试，pytest **36 passed**；SKILL.md Pitfalls 补录、版本 2.1.1。
+
+### 网盘配对归档（验收标准⑥，PASS）
+- 路径：**`/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01/`**（后续卡复用目录名
+  `gushi-chuanyue-20261224`；`upload_deliverable.py` 用 `--name gushi-chuanyue --date "20261224/seg-0N"`
+  组合出该结构，T6 照抄）
+- 内容（`pcs.sh ls` 实测）：prompt.md 8.72KB｜seg-01.mp4 41.84MB｜seg-01.json 7.93KB｜
+  seg-01_lastframe.jpg 44.98KB；`pcs.sh meta` size=43872808 精确匹配
+- **回源重试记录**：首个 cloud_dl 任务 `6844155058` status=5 失败（file_size=1 假完成；nginx
+  日志只有 15:32:11 一个 HEAD→200、无任何 GET/Range = 坏节点卡死）→ `list_task` 查重无重复 →
+  重试任务 `6844158817` status=0、43872808/43872808 达标（约 2.5 分钟）→ 落盘完成。
+  布点文件已删，直链已 404。
+- **sha256 金标准**：本地 vs 网盘回传下载（out/verify/）逐字节一致：
+  `0a7d0aaa590ce8db44d95e2f10c3bdccd6453619bb88549a245f56e8ed9a514c`
+- 分享链接（7 天有效，shareID 60943937442）：
+  `https://pan.baidu.com/s/1fIBabKDI94xprpG4phg4HA?pwd=7ba3`
+
+### 微信审核包（验收标准⑦，已发送）
+- message_id：**`hermes-weixin-c5453e3bb25e4810907aa39adde8ad93`**，目标 weixin DM，
+  2026-12-24 15:45 CST。内容：分享链接 + 审核焦点 5 条（人物一致/朗诵完整/时间戳执行/台词音色/
+  穿越转场）+ 设定说明（老师文本锁定、学生下装锁定浅色长裤、照片半身裁切风险）+ 请拍板 2 项
+  （①批量 720P≈¥27/条 还是 1080P≈¥54/条；②若 1080P，seg-01 是否重产）。
+
+### 状态与下一步
+- 已按崩溃续点纪律逐步 commit：`1cd6d7c`（预检+提交续点）、`f2f24b7`（技能 v2.1.1）、本节 commit。
+- **待用户人工审核（唯一终闸）+ 拍板 2 项**；T6（t_6affb639，seg-02 批量）须用户审核通过后由
+  编排者 unblock（`hermes kanban unblock t_6affb639`；批量分辨率按拍板结果，卡面未更新即 720P）。
+- 照片与成片未进 git（.gitignore 排除；out/ 全部本地）。
