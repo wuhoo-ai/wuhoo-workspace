@@ -590,34 +590,39 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
   无碍，本地文件一直在，可重新布点回源。
 - ⑦微信：本卡不发（T10 统一推送）。
 
-### 前置复核与批量参数锁定（t_a6b9f221，2026-12-25 00:04–00:07 实测）
+### 前置复核与批量参数锁定（t_a6b9f221，2026-12-25 00:04–00:40 实测）
 
 - **批量分辨率 = 720P**（无 1080P 拍板记录）。出处：本报告「批量批准与分辨率」节（T5b，L262–263）原文：
   > 用户已批准自查通过后批量生产其余段；分辨率未另行拍板 → 按默认 **720P**（≈¥27/条）。
-  seg-02/03/04 各节前置均复用 720P（L605、L665）。
+  seg-02/03/04 各节前置均复用 720P。
 - **网盘日期目录 = gushi-chuanyue-20261224**；seg-05 归档全路径
   `/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-05/`。出处：第七节「网盘配对归档」（L205–207）原文：
   > 路径：**`/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01/`**（后续卡复用目录名
   > `gushi-chuanyue-20261224`；`upload_deliverable.py` 用 `--name gushi-chuanyue --date "20261224/seg-0N"`
   > 组合出该结构，T6 照抄）
-- **verify**：`python3.11 verify.py --seg 5` → **24/24 PASS，exit=0**（完整输出存本卡 kanban comment
-  与 out/seg-05-precheck-verify.log；含五公理+村童特例「两个村童/不是诗人」+诗文逐字「挑促织」+
-  6 镜时间戳 [(0,7),(7,11),(11,18),(18,34),(34,39),(39,45)]+「图2」负向断言）。
+- **verify**：`python3.11 verify.py --seg 5` → **24/24 PASS，exit=0**（00:04 首检与落盘前终复核均全 PASS；
+  完整输出存本卡 kanban comment 与 out/seg-05-precheck-verify.log；含五公理+村童特例「两个村童/不是诗人」+
+  诗文逐字「挑促织」+6 镜时间戳 [(0,7),(7,11),(11,18),(18,34),(34,39),(39,45)]+「图2」负向断言）。
 - **student.jpg**：存在且可读，196,210B，JPEG 1080×1320 RGB（file+PIL load 实测），短边 1080≥720；
   唯一参考图=@图1，老师文本锁定无照片，未新增老师参考图。
 - **.gitignore 实测**（`git check-ignore -v`）：out/seg-05.mp4 → `.gitignore:2:out/`；
   assets/student.jpg → `.gitignore:3:assets/*.jpg`；另排除 assets/*.jpeg、assets/*.png、*.mp4。
   照片/成片不进 git。
-- **seg-01–04 完成节盘点（本节落盘时）**：seg-01 ✓（第七节试产+seg-01-v2 重产，出片 PASS）；
-  seg-02 ✓（「出片与验收」L463 PASS）；seg-03 ✓（「出片与断言」L617 PASS）；
-  **seg-04 暂缺**——仅 RESUME v2（task c6f9d051 配额耗尽 FAILED），T8 t_0837973c run 48 已于
-  00:05 配额重置后定时唤醒重产中，完成节待其落盘（本卡有界等待复核，不绕闸）。
+- **seg-01–04 完成节盘点（00:40 复核，全部在档）**：seg-01 ✓（第七节试产+seg-01-v2 重产，出片 PASS）；
+  seg-02 ✓（「出片与验收」PASS）；seg-03 ✓（「出片与断言」PASS）；
+  seg-04 ✓（「出片与断言（验收④，PASS，2026-12-25 00:37 实测）」：T8 run 48 新 task 388c098b
+  00:36 SUCCEEDED，out/seg-04.mp4 39,812,918B，ffprobe 45.041667s/1280×720/h264+aac 全 PASS）。
+  本卡落盘时（00:07）seg-04 曾暂缺（旧 task c6f9d051 配额 FAILED），有界等待约 33 分钟至 T8 落盘，不绕闸。
 - **重要事实（防重复提交）**：seg-05 成片已在盘——task 16343297-f1f9-4ad2-85e5-2862b2bf6bbf
   （12-24 18:51:04 提交→19:00:18 SUCCEEDED），out/seg-05.mp4 43,445,617B
   （45.042s/1280×720/h264+aac，9 项断言 ALL PASS）。分解子卡 t_009a100e「提交 seg-05 生成任务」
   为 auto-decomposer 基于 T9 原始卡面的陈旧分解（未读 T9 comment 线程），**禁止重新提交视频**
-  （T9 RESUME 明令；重提白烧 ~¥27 配额并产生重复 task）。seg-05 唯一遗留=网盘成片归档
-  （cloud_dl 风控冷置后重试或用户直链下载，布点双直链保留中）。已在 t_009a100e 卡 comment 警示。
+  （T9 RESUME 明令；重提白烧 ~¥27 配额并产生重复 task）。
+- **seg-05 网盘归档亦已完成**（00:32 pcs.sh ls 实测）：`/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-05/`
+  含 4 文件：prompt.md 11.45KB / seg-05.json 9.91KB / **seg-05.mp4 41.43MB（12-24 20:25:09 落盘）** /
+  seg-05_lastframe.jpg 39.94KB——12-24 晚 cloud_dl 风控已解除，成片 20:25 回源成功。
+  seg-05 已无任何生产/归档遗留动作；t_009a100e 只应做「核对既有事实+交接收尾」，
+  不得调用 gen_video.py 提交（已在该卡 comment 两次警示）。
 
 ---
 
