@@ -274,3 +274,24 @@
 - README.md：新增「客观逻辑公理」节（5 公理全文+seg-05 村童特例）；审核焦点加课堂朝向一致/
   诗人唯一/片尾无古代人物；自检节 93→120 项+断言⑥。
 - 仅文本入 git；照片/成片不进 git，out/ seg-01 产物未动。
+
+---
+
+## seg-01-v2 重产记录（T5c，2026-12-24，精修版提示词，用户已拍板）
+
+### 前置验证（验收①②，PASS）
+- `verify.py --seg 1`：**22/22 全 PASS，exit=0**（含 T5b 新公理断言：朝向讲台/同一机位/唯一单人实例/绝不进入镜头6/两个诗人）。
+- 照片预检：assets/student.jpg 1080×1320 RGB（短边 1080≥720）；老师无照片（文本锁定），media 仅 1 张 @图1。
+- 原版 out/seg-01.mp4（43872808B，task 194bb551）保留未动，供对比。
+
+### 提交（验收③，PASS）
+- **task_id：`b7f684da-2260-4c04-baee-a1b10571f975`**，提交时间 2026-12-24 17:44:57 CST。
+- 命令：`gen_video.py --model happywan --prompt "$(cat segments/seg-01-shan-xing.txt)" --ref-image assets/student.jpg --reference-task-type reference --resolution 720P --duration 45 --ratio 16:9 --return-last-frame --submit-only --output out/seg-01-v2.mp4`
+- model_used=happywan（无回退）；提交 sidecar `out/seg-01-v2.json` 已落盘（v2.1.1 提交事实完整：prompt 全文+parameters+submit_time）。
+- 提示词=精修版 segments/seg-01-shan-xing.txt（T5b commit ee07d75）：五公理注入+负向追加，诗文/时间戳/台词逐字未动。
+
+### RESUME 续点（崩溃恢复用）
+- 已完成：verify①、照片预检②、提交③（本节+kanban comment+commit）。
+- 下一步：续查下载 → ffprobe/sidecar 断言④ → 网盘配对归档⑤（/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2/，--offline）→ 微信短消息⑥ → 本节补全+commit⑦。
+- 续查命令：`python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-video-generation/gen_video.py --task-id b7f684da-2260-4c04-baee-a1b10571f975 --max-wait 540 --output out/seg-01-v2.mp4`（--output 必须与提交一致以合并 sidecar；有界续查≤3次，未完成写 RESUME block，不重新提交）。
+- task_id/video_url 24h 有效（至 12-25 17:44 前必须下载归档）。
