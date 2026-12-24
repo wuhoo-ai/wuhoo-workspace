@@ -484,19 +484,40 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
   提交日志 out/seg-05-submit.log。
 - 输出目标：out/seg-05.mp4（+ out/seg-05_lastframe.jpg 尾帧）。
 
-### RESUME 续点（崩溃/超时恢复用，禁止重新提交视频）
-- 已完成：①前置确认 ②verify --seg 5 ③提交+落盘（本节+kanban comment+commit）。
-- 进行中：④续查下载（`--task-id 16343297-f1f9-4ad2-85e5-2862b2bf6bbf --max-wait 540
-  --output out/seg-05.mp4`，有界≤3次；task_id/video_url 24h 有效，即 12-25 18:51 前必须下载归档）。
-- 未做：④ffprobe 断言（43–47s/短边720/含音频流）+ sidecar usage 核验 →
-  ⑤网盘配对归档 /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-05/
-  （prompt.md+成片，--offline；upload_deliverable.py --name gushi-chuanyue --date "20261224/seg-05"）→
-  ⑥本节补全+git commit 仅文本。⑦本卡不发微信（批量静默，T10 统一推送）。
-- 恢复动作：先 `ls out/seg-05*` 看是否已出片；未出片则续查（勿重新提交）；
-  已出片则从 ffprobe 断言续。网盘坑参照 seg-01-v2 节（cloud_dl 假完成 file_size=1 →
-  list_task 查重后重试；3 次失败 → 降级发 HTTPS 直链，不 OCR）。
+### 出片与验收（验收④，PASS，19:01）
+- 续查#1 一次成功：`--task-id 16343297… --max-wait 540`，19:00:18 SUCCEEDED，19:01 下载完成
+  （out/seg-05-resume1.log，resume1_exit=0；提交 18:51:03.862 → 完成 19:00:18.408 ≈9分15秒）。
+- 产物：**out/seg-05.mp4 43,445,617B（41.4MB）** + out/seg-05_lastframe.jpg 40,896B；
+  out/seg-05.json 10,145B（v2.1.1+ 合并 sidecar：prompt 3147 chars / parameters 提交事实）。
+- ffprobe + sidecar 9 项断言 **ALL PASS**：duration=45.042s∈[43,47]；1280×720 短边720；
+  h264 + aac 音频流；task_id 一致；model_used=happywan；prompt 非空；duration=45；
+  usage={duration:45.0, SR:720, fps:24, ratio:16:9, output_video_duration:45.0, input_video_duration:0.0,
+  dynamic_range:sdr, video_count:1}。
+- 网盘配对 prompt.md 已生成：out/seg-05-prompt.md（11,723B，逐字校验 3147 chars；out/build_prompt_md_seg05.py）。
+- commit 2b537ea（提交节，1 file +39/-1）。
+
+### 网盘归档（验收⑤，部分完成：小文件 PASS，成片回源失败待降级）
+- **小文件直传成功**（19:16:38，5.1s，61.29KB）：`/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-05/`
+  已有 `prompt.md`(11.45KB) + `seg-05.json`(9.91KB) + `seg-05_lastframe.jpg`(39.94KB)，pcs.sh ls 已验证。
+- **成片 seg-05.mp4 离线回源三连败**（均 file_size≠期望 43445617，pcs.sh ls 确认无落盘文件）：
+  1) task 6844272383：poll25 status=1 0/0B → file_size=1（错误页/假完成，seg-01-v2 同因）；
+  2) task 6844275156：poll12 status=5 file_size=1；
+  3) task 6844279587：poll8 file_size=2,287,100（部分回源截断）。日志 out/seg-05-offline*.log。
+- **布点保留**（勿删）：`/var/www/media-temp/2441ea8bcdc060336af8f6087b4c1986/seg-05.mp4`
+  HEAD 200 content-length=43445617 video/mp4（19:21 验证）。HTTPS 直链：
+  https://wuhoo.shanavasa.click/media-temp/2441ea8bcdc060336af8f6087b4c1986/seg-05.mp4
+- **降级动作（待 T10/编排者/用户）**：本卡不发微信。用户自行下载直链后放
+  `/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-05/seg-05.mp4`，或编排者另建卡续试 cloud_dl
+  （重添加前先 list_task 按 source_url token 查重；不 OCR 验证码）。布点保留到用户确认收到再清。
 - hotspot: docs/gushi-chuanyue-video/report.md — T6新/T7/T8/T9 四卡并行追加段节，
   只 append/锚点 patch，勿整文件重写。
+
+### RESUME 续点（崩溃/超时恢复用，禁止重新提交视频）
+- 已完成：①前置确认 ②verify 24/24 ③提交（task 16343297） ④出片+9 项断言 PASS ⑤小文件网盘直传 ⑥本节+commit。
+- 遗留：⑤成片离线回源 3 连败（三 task 见上），HTTPS 直链布点保留中；
+  续做 = 新布点或原链接再试 cloud_dl（--timeout 420 --interval 10），成功则 `pcs.sh meta` 核 size=43445617
+  → 清布点 → 本节更新 → commit → kanban_complete；仍败 → 降级交用户/建修复卡。
+- ⑦微信：本卡不发（T10 统一推送）。
 
 ---
 
