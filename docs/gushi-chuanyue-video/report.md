@@ -415,3 +415,40 @@
   list_task 查重后重试；3 次失败 → 降级发 HTTPS 直链，不 OCR）。
 - hotspot: docs/gushi-chuanyue-video/report.md — T6新/T7/T8/T9 四卡并行追加段节，
   只 append/锚点 patch，勿整文件重写。
+
+---
+
+## seg-03《饮湖上初晴后雨》批量（T7，2026-12-24，任务卡 t_73477064）
+
+### 前置确认（验收①②，PASS，含并行偏差记录）
+- `verify.py --seg 3`：**22/22 全 PASS，exit=0**（含 T5b 五公理断言；时间戳
+  [(0,7),(7,11),(11,18),(18,34),(34,39),(39,45)]；后两句「」出现 3 次；负向「图2」不出现）。
+- assets/student.jpg 1080×1320 RGB（短边 1080≥720）；老师文本锁定无照片，media 仅 1 张 @图1。
+- .gitignore 排除 out/、assets/*.jpg|jpeg|png、*.mp4 ✓。
+- **并行偏差记录**：卡面「seg-02 已产」为串行链旧表述；编排者 18:39 unlink 父链改 T6–T9 并行。
+  开工时 seg-01（T5）+ seg-01-v2（T5c）完成节在档；seg-02 由 T6（t_1db6a15c）并行生产中
+  （18:45 已提交 task 5423cf92 落 RESUME 节）。按并行拍板继续，不阻塞等兄弟卡。
+- 批量分辨率：**720P**（T5b 记录：用户批准批量、分辨率未另行拍板按默认）。
+- prompt=精修版 segments/seg-03-yin-hu-shang-chu-qing-hou-yu.txt（8429B，T5b commit ee07d75）：
+  苏轼（宋·深蓝直裰+东坡巾，不饮酒儿童受众）文本锁定；镜头3晴日潋滟→镜头4中段转雨空蒙，
+  对应诗题「初晴后雨」；诗文/时间戳/台词逐字未动。
+
+### 提交（验收③，PASS）
+- **task_id：`79cc87f8-b155-42ac-92b1-94ecdb5b0fa0`**，提交时间 2026-12-24 **18:53:31 CST**。
+- model_used=happywan（标准版，无回退；happywan-prime 404 未尝试）。
+- 参数：reference_task_type=reference｜720P｜16:9｜duration=45｜audio=true｜watermark=false｜
+  return_last_frame=true｜media=assets/student.jpg（唯一 @图1）。
+- 提交 sidecar `out/seg-03.json` 已落盘（v2.1.1 提交事实：prompt 全文+parameters+submit_time）。
+
+### RESUME 续点（崩溃/超时恢复用，禁止重新提交视频）
+- 已完成：①前置 ②verify ③提交（本节+kanban comment+commit）。
+- 下一步：有界续查下载（≤3次，每次 --max-wait 540）→ ffprobe/sidecar 断言④ →
+  网盘配对归档⑤（/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-03/，--offline；
+  upload_deliverable.py --name gushi-chuanyue --date "20261224/seg-03"）→ 本节补全+commit⑥。
+  ⑦本卡不发微信（T10 统一推送）。
+- 续查命令：`python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-video-generation/gen_video.py --task-id 79cc87f8-b155-42ac-92b1-94ecdb5b0fa0 --max-wait 540 --output out/seg-03.mp4`
+  （--output 必须与提交一致以合并 sidecar；v2.1.2 轮询瞬断自动重试，poll net error 属正常）。
+- task_id/video_url 24h 有效（至 12-25 18:53 前必须下载归档）。
+- 网盘坑参照 seg-01-v2 节：cloud_dl 假完成 file_size=1 → list_task 按 source_url token 查重后重试；
+  3 次失败 → 降级发 HTTPS 直链给用户，不 OCR；重跑前先 ls 防 (1) 重复文件。
+- hotspot: docs/gushi-chuanyue-video/report.md — T6新/T7/T8/T9 四卡并行追加段节（本卡只 append）。
