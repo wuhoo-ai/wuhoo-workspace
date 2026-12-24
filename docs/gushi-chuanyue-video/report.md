@@ -378,6 +378,34 @@
   已出片则从 ffprobe 断言续。网盘坑参照 seg-01-v2 节（cloud_dl 假完成 file_size=1 →
   list_task 查重后重试；3 次失败 → 降级发 HTTPS 直链，不 OCR）。
 
+### RESUME v2（3 次有界续查用尽，19:22 block；下一步 run 照此执行，禁止重新提交视频）
+- **状态快照（19:22:11 API GET 实证）**：task **5423cf92-d924-4362-9645-7b7e29d110e2**
+  仍 **RUNNING**；submit_time 2026-12-24 18:45:18.858，scheduled_time 18:45:18.987
+  （无排队延迟）；usage=None、无 video_url；无 message/error。已跑 37 分钟（seg-01 约 11 分钟、
+  seg-01-v2 约 13 分钟，本次明显偏慢但无失败信号）。
+- **3 次有界续查**（均 --max-wait 540 前台/后台有界等待，各 540s 超时）：
+  ① 18:50–18:59（out/seg-02.resume.log，途中有 1 次 `poll net error 1` ConnectError 自动恢复
+  ——v2.1.2 容错生效）；② 19:03–19:12（out/seg-02.resume2.log）；③ 19:13–19:22
+  （out/seg-02.resume3.log）。3 次全部 `Timed out after 540s`，exit=1（超时非失败）。
+- **24h 有效期**：task_id/video_url 有效至 **2026-12-25 18:45:19**。
+- **下一步 run 动作（按序）**：
+  1. 续查下载（第 4 次，仍勿重新提交）：
+     `cd ~/wuhoo-workspace/docs/gushi-chuanyue-video && python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-video-generation/gen_video.py --task-id 5423cf92-d924-4362-9645-7b7e29d110e2 --max-wait 540 --output out/seg-02.mp4`
+     若轮询返回 FAILED：读 out/seg-02.json/日志的 output.message，按错误类型处理（内容审核→改
+     prompt 需用户拍板，勿原样重试烧钱）写 RESUME block。
+  2. 出片后断言④：ffprobe 43–47s / 短边 720 / 含音频流；sidecar usage 非空。
+  3. 生成 prompt.md：`python3.11 out/build_prompt_md_seg02.py`（已写好，含断言；
+     产出 out/seg-02-prompt.md，模板同 seg-01-v2）。
+  4. 网盘配对归档⑤（`--name gushi-chuanyue --date "20261224/seg-02"` → 目标
+     `/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-02/`，含 prompt.md+seg-02.mp4
+     +seg-02.json+seg-02_lastframe.jpg）：因 mp4 ~40MB 必 `--offline`（cloud_dl 回源）；
+     先看 `pcs.sh ls /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-02/` 防重复；
+     cloud_dl 假完成（file_size=1）→ list_task 按 source_url 查重再重试；3 次失败→降级发
+     HTTPS 直链，不 OCR。参考 T5 seg-01 成功记录（重试一次即落盘，2.5 分钟）。
+  5. report.md 本节补全（④⑤ PASS 记录+sha256）→ git commit 仅文本 →
+     **kanban_complete**（本卡不发微信，T10 汇总推送）。
+- 注意：卡面 max-runtime 3600s；本 run 18:41 起、19:22 block，续查+归档请在下一 run 开头直接做。
+
 ## seg-05《夜书所见》批量生产（T9，2026-12-24，任务卡 t_c98a6f52，720P）
 
 ### 前置确认（验收①②，18:47–18:51 实测）
