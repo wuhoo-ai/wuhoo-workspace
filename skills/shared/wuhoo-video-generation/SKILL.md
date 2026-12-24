@@ -1,7 +1,7 @@
 ---
 name: wuhoo-video-generation
 description: "Use when 生成视频(漫剧/分镜/宣传片). Wan3.0/HappyWan via Token Plan."
-version: 2.1.0
+version: 2.1.1
 category: shared
 tags: ["wuhoo"]
 dependencies: "python3.11, httpx, pyyaml, pillow"
@@ -89,7 +89,7 @@ python3.11 $S --model happywan --prompt "从视频1的结尾向后延长5秒，�
 
 # 长任务纪律：只提交拿 task_id，之后有界等待/独立进程续查
 python3.11 $S --prompt "..." --image kf.jpg --submit-only
-python3.11 $S --task-id <task_id> --output out.mp4   # 续查+下载（24h 内有效）
+python3.11 $S --task-id <task_id> --output out.mp4   # 续查+下载（24h 内有效；--output 须与提交时一致，续查会合并提交 sidecar 的 model/parameters）
 ```
 
 ## Parameters
@@ -218,6 +218,13 @@ HappyWan 分支（非 guimei 项目）：
   别把回退当失败。
 - **24h 双有效期**：task_id 过期查不到（UNKNOWN），video_url 过期下载 404；
   提交后当天必须完成下载归档。
+- **--task-id 续查的 sidecar 曾记成续查 CLI 默认值（v2.1.1 已修）**：续查不带 `--model` 时，
+  sidecar 的 model_requested/model_used 会写成默认 wan3.0-video-prime、prompt=null、parameters={}，
+  与实际提交不符（12-24 seg-01 task 194bb551 实证：实际 happywan 45s/24fps）。v2.1.1 起
+  `--submit-only` 先把提交事实落 `<output>.json` 提交 sidecar，`--task-id` 续查同 task_id 且
+  **`--output` 与提交时一致**才合并；找不到匹配 sidecar 时 stderr 提示并回退旧行为。
+  旧 sidecar 的人工判读依据：提交 stdout 的 `model_used=` 与 usage（happywan fps=24/时长≤45，
+  wan3.0 fps=30/时长≤30），修正后加 note 留痕。
 - **happywan 无 seed/prompt_extend 参数**：脚本传了会忽略并提示；提示词原样提交，
   无智能改写风险（精细分镜反而更忠实，不需要像 wan3.0 那样显式关 prompt_extend）。
 - **happywan 不收本地视频 base64**：本地 --ref-video 会被脚本直接拒绝；reference_video
@@ -267,6 +274,10 @@ HappyWan 分支（非 guimei 项目）：
 
 ## Changelog
 
+- v2.1.1 (2026-12-24): 续查 sidecar 修正——`--submit-only` 写提交 sidecar（write_submit_sidecar），
+  `--task-id` 续查同 task_id 合并 model/parameters/prompt（load_prev_sidecar），消除「续查默认值
+  冒充提交参数」；新增 TestResumeSidecarMerge 3 测试（36 过）；Pitfalls 补录。实证：seg-01
+  task 194bb551 续查 sidecar 曾写 wan3.0-video-prime/parameters={}（实际 happywan 45s/24fps）。
 - v2.1.0 (2026-12-24): HappyWan 支持——按模型分参数契约（duration[2,45]/
   reference_task_type/return_last_frame/output_format/dynamic_range/4K-HDR 门禁）、
   edit/extend 与素材限额预检、本地视频 base64 拒绝、回退链泛化（happywan-prime→happywan）、

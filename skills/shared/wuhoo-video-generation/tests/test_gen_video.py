@@ -250,3 +250,33 @@ class TestHappywanCli:
     def test_fallback_chain_defined(self):
         assert gv.FALLBACK[gv.HAPPYWAN_PRIME] == gv.HAPPYWAN
         assert gv.FALLBACK[gv.PRIME] == gv.STANDARD
+
+
+class TestResumeSidecarMerge:
+    """submit-only writes a submission sidecar; --task-id resume merges model/params from it."""
+
+    class _Args:
+        model = "happywan"
+        prompt = "月下屋顶"
+
+    def test_submit_sidecar_roundtrip(self, tmp_path):
+        out = str(tmp_path / "seg.mp4")
+        sp = gv.write_submit_sidecar(out, "tid-1", self._Args(), "happywan", None,
+                                     {"duration": 45, "ratio": "16:9"})
+        assert sp == tmp_path / "seg.json" and sp.is_file()
+        prev = gv.load_prev_sidecar(out, "tid-1")
+        assert prev["model_requested"] == "happywan" and prev["model_used"] == "happywan"
+        assert prev["parameters"] == {"duration": 45, "ratio": "16:9"}
+        assert prev["prompt"] == "月下屋顶" and prev["status"] == "SUBMITTED"
+
+    def test_task_id_mismatch_returns_none(self, tmp_path):
+        out = str(tmp_path / "seg.mp4")
+        gv.write_submit_sidecar(out, "tid-1", self._Args(), "happywan", None, {})
+        assert gv.load_prev_sidecar(out, "tid-other") is None
+
+    def test_missing_or_corrupt_or_no_output(self, tmp_path):
+        assert gv.load_prev_sidecar(None, "tid-1") is None
+        assert gv.load_prev_sidecar(str(tmp_path / "x.mp4"), "tid-1") is None
+        (tmp_path / "x.json").write_text("{not json")
+        assert gv.load_prev_sidecar(str(tmp_path / "x.mp4"), "tid-1") is None
+        assert gv.write_submit_sidecar(None, "tid-1", self._Args(), "happywan", None, {}) is None

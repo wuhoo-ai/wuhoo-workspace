@@ -447,6 +447,40 @@ def finish(data, task_id, args, model_used, fallback_note, prompt, params):
         print(f"NOTE: {fallback_note}")
 
 
+def write_submit_sidecar(video_path, task_id, args, model_used, fallback_note, params):
+    """--submit-only: persist submission facts so a later --task-id resume can merge them.
+
+    Without this, the resume CLI defaults (--model wan3.0-video-prime, no prompt, {})
+    would masquerade as model_requested/parameters in the final sidecar."""
+    if not video_path:
+        return None
+    sp = Path(video_path).expanduser().with_suffix(".json")
+    sp.parent.mkdir(parents=True, exist_ok=True)
+    sub = {
+        "task_id": task_id, "model_requested": args.model, "model_used": model_used,
+        "fallback": fallback_note, "prompt": args.prompt, "parameters": params,
+        "submit_time": time.strftime("%F %T.%f")[:-3], "status": "SUBMITTED",
+    }
+    sp.write_text(json.dumps(sub, ensure_ascii=False, indent=1))
+    return sp
+
+
+def load_prev_sidecar(video_path, task_id):
+    """--task-id resume: return the submit-time sidecar when it matches this task_id."""
+    if not video_path:
+        return None
+    sp = Path(video_path).expanduser().with_suffix(".json")
+    if not sp.is_file():
+        return None
+    try:
+        prev = json.loads(sp.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if prev.get("task_id") != task_id:
+        return None
+    return prev
+
+
 def main():
     ap = argparse.ArgumentParser(description="Wan3.0-Video(-Prime) / HappyWan via Token Plan")
     ap.add_argument("--prompt", "-p", default=None)
@@ -489,7 +523,16 @@ def main():
         data = poll_task(args.task_id, base_url, api_key, args.max_wait)
         if data is None:
             sys.exit(1)
-        finish(data, args.task_id, args, args.model, None, args.prompt, {})
+        prev = load_prev_sidecar(args.output, args.task_id)
+        if prev:
+            args.model = prev.get("model_requested") or args.model
+            finish(data, args.task_id, args, prev.get("model_used") or args.model,
+                   prev.get("fallback"), prev.get("prompt") or args.prompt,
+                   prev.get("parameters") or {})
+        else:
+            print("NOTE: no matching submission sidecar at --output; resume CLI defaults "
+                  "(model/prompt/parameters) will be recorded in sidecar", file=sys.stderr)
+            finish(data, args.task_id, args, args.model, None, args.prompt, {})
         return
 
     if not args.prompt:
@@ -530,6 +573,9 @@ def main():
         sys.exit(1)
     print(f"Task submitted: {task_id} (model_used={model_used})")
     if args.submit_only:
+        sp = write_submit_sidecar(args.output, task_id, args, model_used, fallback_note, params)
+        if sp:
+            print(f"Submission sidecar: {sp} (resume --task-id merges model/parameters from it)")
         print(f"Resume: python3.11 {Path(__file__).resolve()} --task-id {task_id} "
               f"--output <path.mp4>")
         return
