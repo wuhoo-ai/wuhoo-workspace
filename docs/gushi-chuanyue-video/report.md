@@ -348,6 +348,60 @@
 7. 补全本节（验收⑤⑥⑦ PASS 记录）+ git commit 仅文本（report.md，可含 out/build_prompt_md_v2.py）。
 8. 最后 kanban_complete（子卡 t_6affb639 已由编排者 unlink 并 ready，无门控冲突）。
 
+### 收尾记录（Run 40，18:40–19:35 CST，RESUME v4 执行结果：⑤ 降级 / ⑥ 已发 / ⑦ 已提交，等用户）
+
+**① - ④ 回顾**：verify 22/22 PASS、照片预检 PASS、提交 task `b7f684da-2260-4c04-baee-a1b10571f975`、出片
+out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/seg-01.mp4 保留未动）。
+
+**⑤ 网盘归档 —— 自动回源未走通，按批准路径降级**
+- 现状：`/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2/` 已有 3 小文件（prompt.md 10.62KB /
+  seg-01-v2.json 9.24KB / seg-01-v2_lastframe.jpg 45.53KB），**缺 seg-01-v2.mp4**（39,375,666B）。
+- cloud_dl 共 4 次尝试全部失败（status=5、file_size=1 假完成）：
+  1. `6844245431`（18:26，旧 URL token 5188b8ec）— 失败；
+  2. `6844248108`（18:32，旧 URL 重试）— 失败（nginx 日志仅 1 次单连接 200 GET 704179B
+     即断，非 Range）；
+  3. `6844261447`（18:44，旧 URL 第 3 次，日志 out/v2-offline-retry3.log）— 失败
+     （**百度完全未回源**：nginx 无新 HEAD/GET）；
+  4. `6844264938`（19:03，**新 token 1698b95a 新 URL**，验证「URL 级失败缓存」假设，日志
+     out/v2-offline-retry4.log）— 仍失败（仅百度探针 HEAD 200，无 GET；新 source_url_id
+     3951463053145749731 说明非 URL 缓存）。
+- 根因排查（对照 15:40 成功的 T5 task 6844158817）：
+  - 成功模式 = 百度 113.200.3.x 节点群 **Range GET 206 分片 4MB** 多节点并行，约 2.5 分钟拉完；
+  - 失败模式 = 探针 HEAD 200 后无 GET（或单连接 200 被截断）；
+  - 服务端自检全正常：`accept-ranges: bytes`、手工 Range 请求实测 206 恰 4,194,304B、
+    HEAD content-length=39375666 与本地一致、nginx location 无 rate limit、error.log 无异常；
+  - 判定：**百度侧风控/服务异常**（连续失败后 add_task 仍返回 task_id 但任务静默失败）。
+    按技能「连续失败会升级风控」告诫，4 次后停止自动重试，不再 add_task。
+- **降级动作（技能 v4 步骤 2 批准路径）**：布点 HTTPS 直链发用户（terminal + 微信双通道），
+  请用户自行下载后放入网盘目录完成配对；不 OCR 验证码。
+  - 新布点（保留）：token `1698b95a8a5843dcb97f0871ad28e03d`，
+    `https://wuhoo.shanavasa.click/media-temp/1698b95a8a5843dcb97f0871ad28e03d/seg-01-v2.mp4`
+    （19:02 建，HEAD 200，39,375,666B）
+  - 旧布点 `5188b8ec0bbd2550d2eac4b2905daa33` 亦保留至用户确认后一并清理。
+- 分享链接：未建（网盘目录缺 mp4，待用户补件后再 `share set`）。
+
+**⑥ 微信推送（已发，19:22 CST）**
+- 命令：`hermes send --to weixin:o9cq804F5CLA_CCnVkVftOlzExYg@im.wechat --file out/v2-review-msg.txt`
+  → exit=0，stdout `sent`。
+- message_id：**未捕获**——hermes send 未带 `--json`，adapter 客户端随机生成的
+  `hermes-weixin-<uuid>` 不落盘（T5 的 c5453e3b… 是带 --json 才拿到的）；发送事实以 exit=0
+  `sent` 为准，不编造 ID。
+- 内容：新版说明（task b7f684da，45s/720P/含音频）+ 两处修复（① 课堂坐姿朝向统一、全体面向讲台
+  同一机位；② 诗人唯一仅杜牧、片尾无古代人物、时空闭环）+ 视频直链 + 网盘缺 mp4 请用户协助放入
+  `/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2/`（或回复另想办法）+ 请用户确认逻辑修复效果。
+
+**⑦ 报告与提交**：本节更新 + commit（仅文本）。
+
+### RESUME v5（等用户，blocked-needs_input）
+- 已全做完能做的：①-④ PASS；⑤ 降级直链已双通道发出（布点 1698b95a + 5188b8ec 保留）；
+  ⑥ 微信已发（message_id 未捕获）；⑦ 提交。
+- 待用户：① 确认两处逻辑修复效果；② 从直链下载 seg-01-v2.mp4 放入网盘目录（或指示其他归档办法）。
+- 用户放入后收尾步骤：`pcs.sh ls`+`pcs.sh meta` 验证 size=39375666 → `pcs.sh share set
+  /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2 --period 7 -f` → 清两个布点
+  `sudo rm -rf /var/www/media-temp/1698b95a8a5843dcb97f0871ad28e03d /var/www/media-temp/5188b8ec0bbd2550d2eac4b2905daa33`
+  → 补记 + complete。
+- 禁止重新提交视频（b7f684da 已出片）；若用户另选归档办法（NAS/国内出口等），照用户指示办。
+
 ## seg-02《望天门山》批量生产（T6，2026-12-24，任务卡 t_1db6a15c，720P）
 
 ### 前置确认（验收①②，PASS，18:41–18:45 实测）
