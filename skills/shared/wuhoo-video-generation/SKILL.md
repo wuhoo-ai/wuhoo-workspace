@@ -1,7 +1,7 @@
 ---
 name: wuhoo-video-generation
 description: "Use when 生成视频(漫剧/分镜/宣传片). Wan3.0/HappyWan via Token Plan."
-version: 2.1.2
+version: 2.1.3
 category: shared
 tags: ["wuhoo"]
 dependencies: "python3.11, httpx, pyyaml, pillow"
@@ -220,6 +220,12 @@ HappyWan 分支（非 guimei 项目）：
   `RemoteProtocolError: Server disconnected without sending a response` 直接崩溃退出
   （12-24 seg-01-v2 续查#2/#3 各等 4–7 分钟后崩掉，任务其实仍在跑）。v2.1.2 起 `httpx.HTTPError`
   按 15s 间隔重试、连续 10 次才放弃；续查#4 实证轮询瞬断自愈并取片。看到 `poll net error` 属正常重试。
+- **token-plan 配额耗尽 = 异步 FAILED 终态（12-24 实证）**：task 先去 PENDING 排队，续查到某次
+  直接 `Task FAILED: Your token-plan 1-month quota has been exhausted. The quota will reset at
+  <UTC 时间>.`（例：12-24 16:00 UTC = 12-25 00:00 CST）。FAILED 不可续查（不是 429、不会自动恢复），
+  未生成不计费；收到后记 reset 时间（换算 CST）进 report/comment，挂到 reset 之后再**重新提交新任务**。
+  旁证：配额见底时同一批 4 个并行任务里先提交的仍能出片、后提交的 PENDING 后 FAILED——配额不是硬闸，
+  按实际 FAILED 消息为准。注意 `poll_task` FAILED 分支不回写 sidecar 的 status，需手工补记 FAILED。
 - **24h 双有效期**：task_id 过期查不到（UNKNOWN），video_url 过期下载 404；
   提交后当天必须完成下载归档。
 - **--task-id 续查的 sidecar 曾记成续查 CLI 默认值（v2.1.1 已修）**：续查不带 `--model` 时，
@@ -278,6 +284,9 @@ HappyWan 分支（非 guimei 项目）：
 
 ## Changelog
 
+- v2.1.3 (2026-12-24): Pitfall 补录——token-plan 月度配额耗尽的异步 FAILED 表现（PENDING→FAILED
+  「1-month quota has been exhausted, reset at 12-24 16:00 UTC」、终态须 resubmit、不计费、
+  sidecar 不回写 FAILED）；seg-04 实证（task c6f9d051）。
 - v2.1.2 (2026-12-24): poll_task 网络瞬断容错——`httpx.HTTPError` 重试 15s、连续 10 次才放弃；
   新增 TestPollRetry 2 测试（38 过）；Pitfalls 补录。实证：seg-01-v2 续查#2/#3 被
   RemoteProtocolError 杀掉（各 4–7 分钟等待报废）、#4 自愈并 SUCCEEDED 取片。
