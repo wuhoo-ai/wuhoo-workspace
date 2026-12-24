@@ -561,11 +561,33 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
 - hotspot: docs/gushi-chuanyue-video/report.md — T6新/T7/T8/T9 四卡并行追加段节，
   只 append/锚点 patch，勿整文件重写。
 
+### 网盘成片续试与 BLOCK（19:28–19:33）
+- 第 4 次尝试（新布点 token 6342dfbbba20e2a6fa54d4604cbf70fd）：offline_deliver 调 add_task 时
+  响应非 JSON（JSONDecodeError，已知 httpx 解压坑）；按坑表先 list_task 按 token 查重——
+  list_task 仅返回 1 条旧任务（6844279587），第 4 次**未**建任务；随后 3 次重试 add_task
+  均返回 **HTTP 404「页面不存在」**（百度 add_task 端点被风控/限流），停止重试不硬撞。
+- 复查 task 6844279587（第 3 次）：list_task 显示仍 status=1；轮询 19:30:55–19:33:23
+  下载从 1.15MB 爬升到 2,287,099/2,287,100B 后停住——百度侧把回源只收到的 2.28MB
+  当成了 file_size，即便完成也只是截断文件，不可用（nginx HEAD 端 content-length 正确
+  43445617，问题在百度回源连接被截断）。
+- 结论：成片 cloud_dl 共 4 次未成（3 个 task + 1 次端点 404 风控）。按卡面降级条款
+  「风控/3 次失败 → 降级发 HTTPS 直链，不 OCR」：本卡不发微信，**kanban_block(needs_input)**
+  并把直链交 T10/编排者/用户。**布点保留勿删**（两份）：
+  - https://wuhoo.shanavasa.click/media-temp/2441ea8bcdc060336af8f6087b4c1986/seg-05.mp4
+  - https://wuhoo.shanavasa.click/media-temp/6342dfbbba20e2a6fa54d4604cbf70fd/seg-05.mp4
+  （均 HEAD 200 content-length=43445617 video/mp4，至少保留到用户确认下载或重试成功）
+- 解封后重试走法：等一段时间（风控冷却）再 offline_deliver --timeout 420 --interval 10；
+  add_task 有响应后 poll 脚本注意 **status=1 时 file_size 可能是阶段性值，勿提前判失败**
+  （本次 6844279587 就被 offline_deliver 第 119-122 行 size 检查误杀，实际还在下）。
+
 ### RESUME 续点（崩溃/超时恢复用，禁止重新提交视频）
-- 已完成：①前置确认 ②verify 24/24 ③提交（task 16343297） ④出片+9 项断言 PASS ⑤小文件网盘直传 ⑥本节+commit。
-- 遗留：⑤成片离线回源 3 连败（三 task 见上），HTTPS 直链布点保留中；
-  续做 = 新布点或原链接再试 cloud_dl（--timeout 420 --interval 10），成功则 `pcs.sh meta` 核 size=43445617
-  → 清布点 → 本节更新 → commit → kanban_complete；仍败 → 降级交用户/建修复卡。
+- 已完成：①前置确认 ②verify 24/24 ③提交（task 16343297） ④出片+9 项断言 PASS
+  ⑤小文件网盘直传（3 件） ⑥report+commit 549a399。
+- 遗留（唯一）：⑤成片 seg-05.mp4 未入网盘（cloud_dl 4 次失败：3 task + add_task 404 风控）。
+  降级通道=上列 HTTPS 直链，用户下载后放 `/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-05/seg-05.mp4`
+  即完成配对（prompt.md/json/lastframe 已在目录内）；或冷置后重试 cloud_dl。
+- 本地成片：`docs/gushi-chuanyue-video/out/seg-05.mp4`（43,445,617B）——24h 后 video_url 过期
+  无碍，本地文件一直在，可重新布点回源。
 - ⑦微信：本卡不发（T10 统一推送）。
 
 ---
