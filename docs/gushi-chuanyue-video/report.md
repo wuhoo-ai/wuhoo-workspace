@@ -319,3 +319,9 @@
   ⑦本节补全+commit。
 - 恢复动作：先 `tail out/v2-offline.log` + `pcs.sh ls /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2/`
   确认归档是否完成（若 vcode 风控 → 降级发 HTTPS 直链，不 OCR）；再建分享链接发微信；最后补全本节并 commit。
+- **网盘更新（18:32）**：小文件（prompt.md 10.62KB / seg-01-v2.json 9.24KB / seg-01-v2_lastframe.jpg 45.53KB）
+  已直传落盘（ls 实证）；mp4 离线回源首任务失败（回源取到 976380B 错误页「回源尺寸不符」）→
+  布点保留 `/var/www/media-temp/5188b8ec0bbd2550d2eac4b2905daa33/`（文件 39375666B，HEAD 200）→
+  重试 cloud_dl **task_id 6844248108**（18:32:10，offline_deliver.py 后台，日志 out/v2-offline-retry.log）。
+  下一步：等落盘→`pcs.sh ls` 验证→`pcs.sh share set /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2 --period 7 -f`
+  →微信短消息（weixin:o9cq804F5CLA_CCnVkVftOlzExYg@im.wechat）→ 清布点 sudo rm。
