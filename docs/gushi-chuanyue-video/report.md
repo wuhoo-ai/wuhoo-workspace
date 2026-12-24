@@ -624,6 +624,36 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
   seg-05 已无任何生产/归档遗留动作；t_009a100e 只应做「核对既有事实+交接收尾」，
   不得调用 gen_video.py 提交（已在该卡 comment 两次警示）。
 
+### 提交子卡收尾核对（t_009a100e，2026-12-25 00:53 实测，零 API 调用）
+
+- **卡面定性**：本卡「提交 seg-05 生成任务」为 auto-decomposer 基于 T9 原始卡面的陈旧分解
+  （未读 T9 comment 线程与 RESUME 续点）。提交动作实际已于 12-24 完成；按 T9「禁止重新提交视频」
+  明令与前置卡两次警示，本卡未调用 gen_video.py（零配额消耗），改为核对既有事实后收尾。
+- **核对结果（全部与在档记录一致）**：
+  1. task_id = **16343297-f1f9-4ad2-85e5-2862b2bf6bbf**，提交时间 **2026-12-24 18:51:04**，
+     model=happywan（无回退）/ reference 单照片@图1=student.jpg / 720P / 16:9 / duration=45 /
+     audio=true / return_last_frame=true，prompt=segments/seg-05-ye-shu-suo-jian.txt，
+     输出 out/seg-05.mp4——上方「提交（验收③）」节已在档（commit 2b537ea）。
+  2. 本地产物实测（ls）：out/seg-05.mp4 **43,445,617B** + out/seg-05.json 10,145B +
+     out/seg-05_lastframe.jpg 40,896B（均 12-24 19:01 落盘）；sidecar 的 task_id /
+     model_used=happywan / usage 与报告一致；ffprobe+sidecar 9 项断言 ALL PASS 记录在
+     「出片与验收」节（19:00:18 SUCCEEDED）。
+  3. 网盘归档实测（00:53 pcs.sh ls + meta）：`/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-05/`
+     4 文件齐全（prompt.md 11.45KB / seg-05.json 9.91KB / seg-05.mp4 41.43MB /
+     seg-05_lastframe.jpg 39.94KB）；**seg-05.mp4 精确字节 43,445,617 与本地一致**，
+     md5=a470674904b8142d782a865d01a74c87，落盘时间 2026-12-24 20:25:09
+     （cloud_dl 风控解除后回源成功，与前置卡 00:32 ls 结论互证）。
+  4. git：report.md 无未提交改动（最近相关 commit 4868e9f / 29443ba）。
+- **验收⑤状态更新**：上方「网盘归档（部分完成）」与「RESUME 续点」所记「唯一遗留=成片未入网盘」
+  已于 12-24 20:25 消除（历史小节保留不改写，以本节为准）。seg-05 七条验收：①–⑥ 全部 PASS，
+  ⑦ 本卡未发微信（T10 统一推送）。task_id/video_url 24h 下载归档约束已满足（12-24 当天完成）。
+- **下游子卡指引（防重复执行）**：t_b8aaca80「续查下载+ffprobe 校验」与 t_ca8e7749「网盘配对归档」
+  同为陈旧分解，其动作已分别于 12-24 19:01 / 20:25 完成——应只核对既有事实后收尾：
+  禁止 gen_video.py --task-id 重新下载（会覆盖本地成片与 sidecar），禁止重新上传/离线回源
+  （同名重复会落 seg-05(1).mp4，删除需用户授权；add_task 连打会升级风控）。
+  t_1cdd19a4「收尾台账」为有效工作，照卡面用既有事实补齐 7 条验收证据即可。
+- 本节落盘 commit 见 git log（仅 report.md 文本，锚点 append，遵守 hotspot 纪律）。
+
 ---
 
 ## seg-03《饮湖上初晴后雨》批量（T7，2026-12-24，任务卡 t_73477064）
