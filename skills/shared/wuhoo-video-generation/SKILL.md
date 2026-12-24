@@ -1,7 +1,7 @@
 ---
 name: wuhoo-video-generation
 description: "Use when 生成视频(漫剧/分镜/宣传片). Wan3.0/HappyWan via Token Plan."
-version: 2.1.1
+version: 2.1.2
 category: shared
 tags: ["wuhoo"]
 dependencies: "python3.11, httpx, pyyaml, pillow"
@@ -216,6 +216,10 @@ HappyWan 分支（非 guimei 项目）：
 - **模型可用性随区域/时间变，以实际提交为准**：prime 在 cn-beijing catalog 未列但实测可调
   （11-17 试产实证）；catalog 滞后不代表不可用。被拒时自动回退标准版，能力对齐只是慢，
   别把回退当失败。
+- **续查轮询连接瞬断会杀进程（v2.1.2 已修）**：`poll_task` 原先裸调 `httpx.get`，一次
+  `RemoteProtocolError: Server disconnected without sending a response` 直接崩溃退出
+  （12-24 seg-01-v2 续查#2/#3 各等 4–7 分钟后崩掉，任务其实仍在跑）。v2.1.2 起 `httpx.HTTPError`
+  按 15s 间隔重试、连续 10 次才放弃；续查#4 实证轮询瞬断自愈并取片。看到 `poll net error` 属正常重试。
 - **24h 双有效期**：task_id 过期查不到（UNKNOWN），video_url 过期下载 404；
   提交后当天必须完成下载归档。
 - **--task-id 续查的 sidecar 曾记成续查 CLI 默认值（v2.1.1 已修）**：续查不带 `--model` 时，
@@ -274,6 +278,9 @@ HappyWan 分支（非 guimei 项目）：
 
 ## Changelog
 
+- v2.1.2 (2026-12-24): poll_task 网络瞬断容错——`httpx.HTTPError` 重试 15s、连续 10 次才放弃；
+  新增 TestPollRetry 2 测试（38 过）；Pitfalls 补录。实证：seg-01-v2 续查#2/#3 被
+  RemoteProtocolError 杀掉（各 4–7 分钟等待报废）、#4 自愈并 SUCCEEDED 取片。
 - v2.1.1 (2026-12-24): 续查 sidecar 修正——`--submit-only` 写提交 sidecar（write_submit_sidecar），
   `--task-id` 续查同 task_id 合并 model/parameters/prompt（load_prev_sidecar），消除「续查默认值
   冒充提交参数」；新增 TestResumeSidecarMerge 3 测试（36 过）；Pitfalls 补录。实证：seg-01

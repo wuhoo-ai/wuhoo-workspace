@@ -280,3 +280,43 @@ class TestResumeSidecarMerge:
         (tmp_path / "x.json").write_text("{not json")
         assert gv.load_prev_sidecar(str(tmp_path / "x.mp4"), "tid-1") is None
         assert gv.write_submit_sidecar(None, "tid-1", self._Args(), "happywan", None, {}) is None
+
+class TestPollRetry:
+    """poll_task 容错（2026-12-24 T5c 实证: 轮询连接瞬断曾杀掉续查进程）。"""
+
+    class _Resp:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"output": {"task_status": "SUCCEEDED", "video_url": "http://x"}}
+
+    def _patch(self, monkeypatch, fake_get):
+        monkeypatch.setattr(gv.httpx, "get", fake_get)
+        monkeypatch.setattr(gv.time, "sleep", lambda s: None)
+
+    def test_transient_net_error_retried(self, monkeypatch, capsys):
+        calls = {"n": 0}
+
+        def fake_get(url, headers=None, timeout=None):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise gv.httpx.RemoteProtocolError("Server disconnected without sending a response.")
+            return self._Resp()
+
+        self._patch(monkeypatch, fake_get)
+        data = gv.poll_task("tid", "http://base", "key", 30)
+        assert calls["n"] == 2 and data["output"]["task_status"] == "SUCCEEDED"
+        assert "poll net error 1" in capsys.readouterr().err
+
+    def test_too_many_net_errors_gives_up(self, monkeypatch, capsys):
+        calls = {"n": 0}
+
+        def fake_get(url, headers=None, timeout=None):
+            calls["n"] += 1
+            raise gv.httpx.RemoteProtocolError("boom")
+
+        self._patch(monkeypatch, fake_get)
+        assert gv.poll_task("tid", "http://base", "key", 30) is None
+        assert calls["n"] == 10
+        assert "10 consecutive poll network errors" in capsys.readouterr().err
