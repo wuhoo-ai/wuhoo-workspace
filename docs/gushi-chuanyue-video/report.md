@@ -48,12 +48,33 @@
 
 两项验证均一次通过，无需修复，无父卡交付缺陷。
 
-## 三、归档与留档结果（逐步追加）
+## 三、归档与留档结果（2026-12-24 实测，全部完成）
 
-- git commit hash：（待填）
-- git push origin hermes-agent：（待填）
-- 技能同步 sync_skills.py / sync_skills_to_publish.sh：（待填）
-- MemPalace drawer_id + search 回验：（待填）
+- **git commit**：`9dae995`「视频技能支持 HappyWan + 分镜技能照片参考分支 + 古诗穿越5段分镜脚本」
+  （16 files changed, 1533 insertions(+), 93 deletions(-)；严格限定三路径
+  skills/shared/wuhoo-video-generation、skills/default/wuhoo-manju-storyboard、
+  docs/gushi-chuanyue-video；无关改动 games/guimei 子模块、wuhoo-news-intel、
+  wuhoo-rss-briefing、wuhoo-infra、wuhoo-netdisk 的 SKILL.md、trader tmp* 全部未触碰）。
+- **git push origin hermes-agent**：成功，`f276ce2..9dae995 hermes-agent -> hermes-agent`
+  （git@github.com:wuhoo-ai/wuhoo-workspace.git，一次成功零重试）。
+- **技能同步**：
+  - `bash scripts/sync_skills_to_publish.sh wuhoo-video-generation` → `sync wuhoo-video-generation (shared/)`
+    + `publish repo pushed`；wuhoo-skills 仓库 commit `7f19cf5`「sync: 2026-12-24 skills export
+    from workspace」，HEAD 与远端一致（7f19cf58386f9c576ca7535edf75f602996d67b6），工作区干净。
+    wuhoo-manju-storyboard 不在发布白名单（内部技能，guimei 相关不发布），未导出，符合脚本约定。
+  - `python3.11 scripts/sync_skills.py` → exit=0，输出「Tap add not available, using manual sync...
+    Sync complete」但 fallback 未复制任何目录（脚本假设旧结构 skills/<dir>/SKILL.md，
+    现为 skills/<profile>/<name>/）。**无实际影响**：~/.hermes/config.yaml 的
+    skills.external_dirs 直接加载 /home/admin/wuhoo-workspace/skills/shared 与 default，
+    本地运行时读的就是 workspace 本体，v2.1.0/v2.2.0 已即时生效（本会话预载技能即 v2.1.0）。
+- **MemPalace 留档**（单 hub MCP，check_duplicate threshold=0.9 先行，返回 is_duplicate=false）：
+  - drawer_id：`drawer_project-wuhoo-workspace_decision_c0a768c402f0880842ff0a73`
+  - wing=project-wuhoo-workspace，room=decision，added_by=hermes，
+    source_file=docs/gushi-chuanyue-video/README.md，filed_at=2026-12-24T12:12:11。
+  - search 回验：query「古诗穿越 5段分镜 happywan」（wing 过滤）→ 新 drawer 排 **top 1**
+    （similarity 0.719 / distance 0.281 / bm25 1.96），命中确认。
+- **报告归档**：产物 commit 为 9dae995；本报告（含上述归档结果）另以 docs commit 归档，
+  hash 见 git log（两段式避免「报告记录自身 hash」的循环依赖）。
 
 ## 四、下一步（待用户事项）
 
