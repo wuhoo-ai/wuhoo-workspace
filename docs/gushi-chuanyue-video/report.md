@@ -522,12 +522,21 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
   return_last_frame=true｜media=assets/student.jpg（唯一 @图1）。
 - 提交 sidecar `out/seg-03.json` 已落盘（v2.1.1 提交事实：prompt 全文+parameters+submit_time）。
 
+### 出片与断言（验收④，PASS）
+- 续查历程：提交 18:53:31 → 续查#1 18:55→19:13 有界 540s 超时（任务仍 RUNNING；四卡并行排队拉长）
+  → 续查#2 19:22→19:26 **SUCCEEDED 并下载成功**（约 33 分钟总耗时；seg-01 单卡时约 11.5 分钟）。
+- **out/seg-03.mp4**：43,528,421 B（41.5MB），ffprobe **duration=45.042s** ∈[43,47] PASS；
+  **1280×720** 短边 720 PASS；**h264 + aac**（含音频流）PASS；fps=24。
+- 尾帧 out/seg-03_lastframe.jpg 47384B（return_last_frame）；sidecar out/seg-03.json 合并正确
+  （model_used=happywan、prompt 逐字 2991 字、parameters 全、usage={duration:45.0,SR:720,
+  fps:24,ratio:16:9,video_count:1,output_video_duration:45.0,input_video_duration:0.0,dynamic_range:sdr}）。
+- 网盘配对 prompt.md 已生成 out/seg-03-prompt.md（11100B，精修版 prompt 逐字内嵌）。
+
 ### RESUME 续点（崩溃/超时恢复用，禁止重新提交视频）
-- 已完成：①前置 ②verify ③提交（本节+kanban comment+commit）。
-- 下一步：有界续查下载（≤3次，每次 --max-wait 540）→ ffprobe/sidecar 断言④ →
-  网盘配对归档⑤（/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-03/，--offline；
-  upload_deliverable.py --name gushi-chuanyue --date "20261224/seg-03"）→ 本节补全+commit⑥。
-  ⑦本卡不发微信（T10 统一推送）。
+- 已完成：①前置 ②verify ③提交 ④出片+ffprobe/sidecar断言。
+- 进行中/下一步：⑤网盘配对归档（/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-03/，--offline；
+  upload_deliverable.py --name gushi-chuanyue --date "20261224/seg-03"；日志 out/seg-03-offline.log）
+  → 本节补全+commit⑥。⑦本卡不发微信（T10 统一推送）。
 - 续查命令：`python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-video-generation/gen_video.py --task-id 79cc87f8-b155-42ac-92b1-94ecdb5b0fa0 --max-wait 540 --output out/seg-03.mp4`
   （--output 必须与提交一致以合并 sidecar；v2.1.2 轮询瞬断自动重试，poll net error 属正常）。
 - task_id/video_url 24h 有效（至 12-25 18:53 前必须下载归档）。
