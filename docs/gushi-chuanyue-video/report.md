@@ -377,3 +377,41 @@
 - 恢复动作：先 `ls out/seg-02*` 看是否已出片；未出片则续查（勿重新提交）；
   已出片则从 ffprobe 断言续。网盘坑参照 seg-01-v2 节（cloud_dl 假完成 file_size=1 →
   list_task 查重后重试；3 次失败 → 降级发 HTTPS 直链，不 OCR）。
+
+## seg-05《夜书所见》批量生产（T9，2026-12-24，任务卡 t_c98a6f52，720P）
+
+### 前置确认（验收①②，18:47–18:51 实测）
+- assets/student.jpg：1080×1320 RGB（196210B），短边 1080≥720 ✓；老师无照片（文本锁定）✓。
+- .gitignore 排除 out/、assets/*.jpg、*.mp4 ✓（照片/成片不进 git）。
+- `python3.11 verify.py --seg 5`：**24/24 PASS，exit=0**（含客观逻辑公理 5 关键词断言 +
+  村童特例「两个村童」「不是诗人」、诗文逐字「知有儿童挑促织」挑=tiǎo 注音锁定、
+  6 镜时间戳 [(0,7),(7,11),(11,18),(18,34),(34,39),(39,45)] 首尾相接、「图2」负向断言）。
+- **批量并行说明（编排者 18:40 unlink 父链放行）**：本卡与 T6 新卡（t_1db6a15c，seg-02）/
+  T7（t_73477064，seg-03）/T8（t_0837973c，seg-04）并行生产。卡面「report.md 含 seg-01–04
+  完成节」为串行链旧表述：提交时 seg-01/seg-01-v2 完成节在档，seg-02 提交节在档（18:45），
+  seg-03/04 由兄弟卡进行中，完成节将陆续落盘。批量分辨率按 T5b 记录默认 **720P**（用户未另行拍板）。
+
+### 提交（验收③，PASS）
+- **task_id = 16343297-f1f9-4ad2-85e5-2862b2bf6bbf**，提交时间 **2026-12-24 18:51:04**。
+- model_requested=model_used=**happywan**（无回退；happywan-prime 404 禁用，未触碰）。
+- 参数：reference（单照片 @图1=student.jpg，老师文本锁定无参考图）/ 720P / 16:9 /
+  duration=45 / audio=true / watermark=false / return_last_frame=true。
+  prompt=segments/seg-05-ye-shu-suo-jian.txt 逐字（精修版含客观逻辑公理+村童特例，
+  happywan 无 prompt_extend，原样提交）。
+- 提交 sidecar：out/seg-05.json（v2.1.1+ 提交即落盘，续查同 --output 合并）；
+  提交日志 out/seg-05-submit.log。
+- 输出目标：out/seg-05.mp4（+ out/seg-05_lastframe.jpg 尾帧）。
+
+### RESUME 续点（崩溃/超时恢复用，禁止重新提交视频）
+- 已完成：①前置确认 ②verify --seg 5 ③提交+落盘（本节+kanban comment+commit）。
+- 进行中：④续查下载（`--task-id 16343297-f1f9-4ad2-85e5-2862b2bf6bbf --max-wait 540
+  --output out/seg-05.mp4`，有界≤3次；task_id/video_url 24h 有效，即 12-25 18:51 前必须下载归档）。
+- 未做：④ffprobe 断言（43–47s/短边720/含音频流）+ sidecar usage 核验 →
+  ⑤网盘配对归档 /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-05/
+  （prompt.md+成片，--offline；upload_deliverable.py --name gushi-chuanyue --date "20261224/seg-05"）→
+  ⑥本节补全+git commit 仅文本。⑦本卡不发微信（批量静默，T10 统一推送）。
+- 恢复动作：先 `ls out/seg-05*` 看是否已出片；未出片则续查（勿重新提交）；
+  已出片则从 ffprobe 断言续。网盘坑参照 seg-01-v2 节（cloud_dl 假完成 file_size=1 →
+  list_task 查重后重试；3 次失败 → 降级发 HTTPS 直链，不 OCR）。
+- hotspot: docs/gushi-chuanyue-video/report.md — T6新/T7/T8/T9 四卡并行追加段节，
+  只 append/锚点 patch，勿整文件重写。
