@@ -452,3 +452,41 @@
 - 网盘坑参照 seg-01-v2 节：cloud_dl 假完成 file_size=1 → list_task 按 source_url token 查重后重试；
   3 次失败 → 降级发 HTTPS 直链给用户，不 OCR；重跑前先 ls 防 (1) 重复文件。
 - hotspot: docs/gushi-chuanyue-video/report.md — T6新/T7/T8/T9 四卡并行追加段节（本卡只 append）。
+
+---
+
+## seg-04《望洞庭》批量生产（T8，2026-12-24，任务卡 t_0837973c，720P）
+
+### 前置验证（验收①②，PASS，含并行偏差记录）
+- `verify.py --seg 4`：**22/22 全 PASS，exit=0**（诗文逐字/6镜时间戳 [(0,7),(7,11),(11,18),(18,34),(34,39),(39,45)]/
+  台词/五公理关键词/「图2」负向；易错字「遥望洞庭山水**翠**」已锁定）。
+- assets/student.jpg 存在（1080×1320，短边≥720）；老师文本锁定无照片，media 仅 1 张 @图1。
+- .gitignore 排除 out/、assets/*.jpg|jpeg|png、*.mp4 ✓。
+- **并行偏差记录**：卡面「seg-01–03 已完成」为串行链旧表述；编排者 18:39–18:41 主动 unlink 父链，
+  T6新(seg-02)/T7(seg-03)/T8(seg-04)/T9(seg-05) 并行生产（happywan 并发上限 5，当前 4 任务在跑）。
+  开工时 report.md 已含 seg-01/seg-01-v2/seg-02/seg-03/seg-05 提交节；seg-02/03 完成节由兄弟卡
+  并行补全，本卡收尾时复核验收①。按并行拍板继续，不阻塞等兄弟卡。
+- 批量分辨率按 report.md「批量批准与分辨率」节拍板：**720P**（≈¥27/条）。
+
+### 提交（验收③，PASS）
+- **task_id：`c6f9d051-c468-4a21-8fb4-815f4ba131d7`**，提交时间 **2026-12-24 18:56:19 CST**。
+- model_requested=model_used=**happywan**（无回退；happywan-prime 404 禁用，未触碰）。
+- 参数：reference_task_type=reference｜720P｜16:9｜duration=45｜audio=true｜watermark=false｜
+  return_last_frame=true｜media=assets/student.jpg（唯一 @图1）。
+- prompt=segments/seg-04-wang-dongting.txt 精修版全文（2906 字符，逐字提交，happywan 无 prompt_extend）；
+  诗人=刘禹锡（唐·圆领袍+幞头）文本锁定。
+- 提交 sidecar `out/seg-04.json` 已落盘（v2.1.1 提交事实：prompt 全文+parameters+submit_time）；
+  提交日志 out/seg-04-submit.log。输出目标 out/seg-04.mp4（+ out/seg-04_lastframe.jpg 尾帧）。
+
+### RESUME 续点（崩溃/超时恢复用，禁止重新提交视频）
+- 已完成：①前置 ②verify ③提交（本节+kanban comment+commit）。
+- 下一步：有界续查下载（≤3次，每次 --max-wait 540）→ ffprobe/sidecar 断言④ →
+  网盘配对归档⑤（/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-04/，--offline；
+  upload_deliverable.py --name gushi-chuanyue --date "20261224/seg-04"）→ 本节补全+commit⑥。
+  ⑦本卡不发微信（T10 统一推送）。
+- 续查命令：`python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-video-generation/gen_video.py --task-id c6f9d051-c468-4a21-8fb4-815f4ba131d7 --max-wait 540 --output out/seg-04.mp4`
+  （--output 必须与提交一致以合并 sidecar；v2.1.2 轮询瞬断自动重试，poll net error 属正常）。
+- task_id/video_url 24h 有效（至 12-25 18:56 前必须下载归档）。
+- 网盘坑参照 seg-01-v2 节：cloud_dl 假完成 file_size=1 → list_task 按 source_url token 查重后重试；
+  3 次失败 → 降级发 HTTPS 直链给用户，不 OCR；重跑前先 ls 防 (1) 重复文件。
+- hotspot: docs/gushi-chuanyue-video/report.md — T6新/T7/T8/T9 四卡并行追加段节（本卡只 append）。
