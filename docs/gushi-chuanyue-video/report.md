@@ -111,3 +111,60 @@
 | 模型 | happywan 标准版（12-24 探针实证可调；happywan-prime 当前 404） | prime 上架后可切换 |
 | 分辨率 | 试产 720P → 成片 1080P | 480P 降本 / 4K 仅 prime |
 | 时长 | 45s × 6 镜（happywan 上限） | [2,45] 整数 |
+
+## 六、单照片适配记录（T5a，2026-12-24，任务卡 t_f588369e）
+
+### 起点与变更
+- T3 原稿为双照片方案（图1=语文老师 teacher.jpg、图2=学生 student.jpg）。用户只提供了
+  学生照片（微信），老师照片找不到，用户授权「你发挥吧」→ 老师改为文本锁定（与诗人同法）。
+- 本卡把 5 段 prompt、verify.py、README、assets/README、storyboard 全部适配为
+  **单照片（仅学生，@图1）+ 老师文本锁定**；诗文全文、6 镜时间戳、全部「」台词、
+  诗人锁定段、BGM、负向清单一字未动（verify.py 既有断言全数保留）。
+
+### 照片来源与裁切参数（实测，PIL 读取）
+- 来源：用户微信提供的学生照片（餐厅环境照，全身入镜、人脸占比偏小）。
+- 原图备份 `assets/student-original.jpg`：1280×2274、RGB。
+- 参考图 `assets/student.jpg`：1080×1320、RGB，半身裁切——人脸与上装成为画面主体，
+  人脸占比约 1/4，裁掉餐厅背景与下半身（下装改由 prompt 文本锁定）。
+- 照片不进 git：`docs/gushi-chuanyue-video/.gitignore` 已排除 `assets/*.jpg`、
+  `assets/*.jpeg`、`assets/*.png`、`out/`、`*.mp4`。
+
+### 老师文本锁定设定（已定案，12-24 用户授权，5 段逐字一致）
+语文老师（无参考图，按以下文本锁定，全片稳定）：约30岁女性，黑色齐肩直发，面容温和亲切，
+淡妆；身穿米白色针织开衫，内搭浅蓝色翻领衬衫，深灰色长裙；只出现在镜头1与镜头6的现代课堂，
+不穿越。音色：温和自然的成年女声，语速平缓。
+
+### 学生绑定与下装锁定（已定案，5 段逐字一致）
+@图1=小学生主角（唯一参考照片）：完全沿用图1孩子的外貌、发型与上装，排除原图背景；
+出现在全部六个镜头；现代服装全程不变（包括古代梦境段落），这是穿越标记，绝不换古装。
+上装=白色圆领短袖T恤，胸前横向4个浅棕色小动物立体贴布图案（以照片为准）；
+下装照片未完整显示，锁定为浅色休闲长裤+白色运动鞋，全片不变。
+音色为与图1孩子性别一致的童声（女童声），清亮。
+
+一致性声明（新版）：老师与学生是两个不同的人，不能共用同一张脸；学生外貌发型服装以图1照片
+为准全片稳定统一，不要换脸，不要服装漂移；老师外貌服装按文本锁定全片稳定；诗人外貌服装全片稳定。
+
+### verify 项数与结果（2026-12-24 实测）
+- `python3.11 docs/gushi-chuanyue-video/verify.py` → **总计 93 项检查：PASS 93，FAIL 0；
+  结论：全 PASS；exit=0**（原 83 项 + 新增 10 项 = 每段新增负向断言「图2」不出现 1 项，
+  加 CONSISTENCY_KEYWORDS 扩容「米白色针织开衫」「浅色休闲长裤」各 1 项 → 5×2=10）。
+- CONSISTENCY_KEYWORDS 现为 `["图1", "不能共用同一张脸", "服装", "米白色针织开衫", "浅色休闲长裤"]`；
+  新增负向断言「图2」不得出现在 prompt 中；POEMS / MEETING_LINES / COMMON_LINES /
+  EXPECTED_SPANS / 时间戳与台词断言全部未动；pytest 入口 `total >= 83` 保留（现实际 93）。
+- grep 验收：segments/*.txt 与 storyboard.md 无「图2」；segments/*.txt 无「teacher.jpg」；
+  README 生产命令恰 1 个 `--ref-image assets/student.jpg`；5 段均含「米白色针织开衫」
+  「深灰色长裙」「约30岁女性」「浅色休闲长裤」。
+
+### 适配改动文件与 commit
+- 5 段 prompt（segments/seg-01..05）：「二、参考素材绑定」改学生绑定段（@图1）+ 老师文本锁定段；
+  「三、整体设定/主体」老师/学生行改写；全文 @图2→@图1、「老师（@图1）」→「老师（文本锁定）」、
+  「学生（@图2）」→「学生（@图1）」；一致性声明换新版。
+- verify.py：关键词与负向断言更新、docstring 同步。
+- README.md：人物锁定规则、media 行（仅 student.jpg）、生产命令（单个 `--ref-image assets/student.jpg`）、
+  设计默认节（老师设定/下装锁定/裁切说明已定案）、下一步（照片已到位）。
+- assets/README.md：重写为单照片方案（student.jpg=@图1 唯一参考；teacher.jpg 不再需要；
+  student-original.jpg 原图备份；裁切说明）。
+- storyboard.md：人物锁定行、media 顺序行、全部「老师（@图1）」→「老师（文本锁定）」、
+  「学生（@图2）」→「学生（@图1）」。
+- commit：`bdac7cc`（prompt 5 段 + verify.py + .gitignore 排除照片与成片）；本报告与文档
+  （README / assets/README / storyboard / report）随后续 commit 入库（仅文本，无 jpg 误入）。
