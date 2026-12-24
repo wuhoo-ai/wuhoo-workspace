@@ -979,3 +979,47 @@ content-length 与本地字节逐字一致（见下表），按技能「直链�
 - 关键路径：out/seg-04.mp4｜out/seg-04.json｜out/seg-04-prompt.md｜out/seg-04_lastframe.jpg｜
   布点 /var/www/media-temp/079c382b5c1bd01b3273d74d7c86b3f2/｜日志 out/seg-04-offline.log。
 - task 388c098b 的 video_url 24h 有效（至 12-26 00:09），本地 mp4 已下载，无续查需求。
+
+### RESUME v4 执行记录（Run 53，2026-12-25 01:26–01:50 CST：风控仍活跃，本 run 未发 add_task）
+- 唤醒复核（01:26–01:42）：本地 out/seg-04.mp4 = 39,812,918 B 完好；网盘 seg-04/ 目录仍 3 小文件
+  （prompt.md 10.95KB / seg-04.json 9.25KB / 尾帧 47.70KB，ls 实证），缺成片；本卡布点
+  https://wuhoo.shanavasa.click/media-temp/079c382b5c1bd01b3273d74d7c86b3f2/seg-04.mp4
+  HEAD 200，content-length=39812918 精确一致。
+- 只读查重（01:41，~/.hermes/cache/scratch/seg04_list_task_diag.py 扩展双 token 版）：
+  list_task HTTP 200 JSON，返回 30 条任务，本卡 token 079c382b… 与 cron token c17ebdb2… 均 **0 条落地**
+  → 无重复文件风险。旁证：最近成功任务仍是 seg-05（task 6844279587，12-24 19:28 创建），其后任务均 status=5 失败。
+- **关键发现：cron 补归档重试已覆盖 seg-04，且刚被风控拦截**——cron job `69b38caa39b1`
+  「古诗穿越 mp4 网盘补归档重试」（enabled，每 30min，no_agent）调用 docs/gushi-chuanyue-video/retry_pan_archive.py：
+  meta 精确字节查重 → 缺失段逐个 offline_deliver → add_task 404 即停手不连打 → 全部入库写 DONE+微信通知 →
+  48 次 run（≈24h）上限后停止并降级直链。out/.pan-archive-state.json：runs=2，last_run=**01:25:23**，
+  risk=true（首段 seg-01-v2 即被拦，未到 seg-04）。cron 用的 seg-04 布点 =
+  https://wuhoo.shanavasa.click/media-temp/c17ebdb294dd4d8ab3d1c383ac8a2aaf/seg-04.mp4
+  （01:41 复核 HEAD 200，39812918B 精确一致；即 out/seg-04-token.txt 所记 token）。
+- **决定：本 run 不发 add_task**。依据：①写接口风控是账号级全局，cron 01:25:23 的新鲜 404 是最近拦截事件，
+  距今 <30min，RESUME v4 步骤2「距上次拦截 ≥30min」条件不满足；②技能纪律「立刻停手不连打，连续失败会升级风控」，
+  cron 已每 30min 探测，手动补打只增加升级风险、无额外收益；③cron 有 meta 查重，风控解除后会自动补入 seg-04，
+  本卡只需有界唤醒核验即可收口验收⑤。
+- 处置：kanban_schedule 挂 **02:35 CST**（覆盖 cron 01:55/02:25 两 tick 及 4 段全量归档耗时），按下节 RESUME v5 执行。
+
+### RESUME v5（下一 run 照此执行；禁止重新提交视频、禁止重跑 upload_deliverable 整脚本、本 run 后不再 schedule）
+1. 先查网盘：`bash ~/wuhoo-workspace/skills/shared/wuhoo-netdisk/scripts/pcs.sh meta "/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-04/seg-04.mp4"`
+   - size=39812918 → cron 已补入：`pcs.sh ls` 验证 4 文件齐（prompt.md/seg-04.json/尾帧/seg-04.mp4）→
+     本节记验收⑤ PASS（可 list_task 按 token c17ebdb2… 查 cron task_id 留证）→ 验收⑥本节补全 + git commit 仅文本 →
+     kanban_complete（metadata 带 task 388c098b/网盘路径/commits；⑦不发微信，T10 统一推送）。
+     布点清理：**只删本卡** /var/www/media-temp/079c382b5c1bd01b3273d74d7c86b3f2/（sudo rm）；
+     cron 的 c17ebdb2… 布点归 cron/T10 处置，勿动；兄弟卡布点勿动。
+2. 未落盘且 cron 进程正在跑（ps aux | grep retry_pan_archive）→ 有界前台等待 ≤900s（每 60s 查一次 meta），
+   等到落盘 → 走步骤1收尾。
+3. 未落盘、cron 不在跑、且距最近写接口拦截 ≥30min（查 out/.pan-archive-state.json 的 last_run+risk）→
+   单发 offline_deliver（本卡布点，命令同 RESUME v4 步骤2，--timeout 900）；
+   SUCCESS+meta PASS+ls → 走步骤1收尾（布点仍只删 079c382b…）。
+4. 仍被风控（新鲜 404 / 距拦截 <30min）或单发失败 → **停手不连打，降级收口**：
+   - 本节记录：双 HTTPS 直链（079c382b… 与 c17ebdb2…，均 HEAD 200 字节核验一致）+ cron 覆盖事实 +
+     「直链即交付」（技能持久风控条款：用户接受网盘或下载链接，持久直链即合格交付，不逼用户手动下载再上传）；
+   - kanban_comment 交 T10（本卡不发微信）：seg-04 成片 39,812,918B/45.042s/1280×720/h264+aac，
+     网盘目录已有 prompt.md+json+尾帧，成片直链×2，cron 69b38caa39b1 风控解除后自动补入并微信通知；
+   - git commit 仅文本 → kanban_block(kind=needs_input，reason=风控持续，降级直链交付+cron 自动补归档，待 T10/用户确认)。
+   - **不再 schedule**（本 run 为最后一次有界等待；cron 48 次上限≈12-26 01:25 自停并降级通知）。
+- 关键路径不变：out/seg-04.mp4｜out/seg-04.json｜out/seg-04-prompt.md｜out/seg-04_lastframe.jpg｜
+  布点 /var/www/media-temp/079c382b5c1bd01b3273d74d7c86b3f2/（本卡）与 /var/www/media-temp/c17ebdb294dd4d8ab3d1c383ac8a2aaf/（cron）｜
+  cron 状态 out/.pan-archive-state.json｜日志 out/seg-04-offline.log。
