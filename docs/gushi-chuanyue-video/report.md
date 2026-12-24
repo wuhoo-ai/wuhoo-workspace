@@ -325,3 +325,25 @@
   重试 cloud_dl **task_id 6844248108**（18:32:10，offline_deliver.py 后台，日志 out/v2-offline-retry.log）。
   下一步：等落盘→`pcs.sh ls` 验证→`pcs.sh share set /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2 --period 7 -f`
   →微信短消息（weixin:o9cq804F5CLA_CCnVkVftOlzExYg@im.wechat）→ 清布点 sudo rm。
+- **网盘更新（18:36）**：重试 cloud_dl 6844248108 也失败（`file_size=1 期望=39375666` 假完成，
+  同 T5 首任务模式）→ 两次回源均未落盘。布点仍在 `/var/www/media-temp/5188b8ec0bbd2550d2eac4b2905daa33/`
+  （seg-01-v2.mp4 39375666B，curl HEAD 200，18:36 复核）。**worker 3600s 上限将至，主动 block**。
+
+### RESUME v4（下一步 run 照此执行，禁止重新提交视频）
+1. `pcs.sh ls /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2/` 确认现状（应有 3 文件：prompt.md
+   10.62KB / seg-01-v2.json 9.24KB / seg-01-v2_lastframe.jpg 45.53KB；缺 seg-01-v2.mp4）。
+2. 续跑第三次 cloud_dl（布点先复核 HEAD 200，若文件没了先按 T5 法重新布点）：
+   `python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-netdisk/scripts/offline_deliver.py --url https://wuhoo.shanavasa.click/media-temp/5188b8ec0bbd2550d2eac4b2905daa33/seg-01-v2.mp4 --save-path "/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2" --name seg-01-v2.mp4 --size 39375666 --timeout 420 --interval 10`
+   （重添加前先 list_task 按 source_url token 查重，防重复文件；两次失败任务 6844239963?/6844248108 见日志）
+   仍失败（第 3 次）→ 按技能降级：把布点 HTTPS 直链发用户（terminal+微信 hermes send）请其自行下载放入网盘目录，
+   不 OCR 验证码；布点保留到用户确认。
+3. 落盘后：`pcs.sh ls` 验证 4 文件齐 + `pcs.sh meta` size=39375666。
+4. 建分享：`bash ~/wuhoo-workspace/skills/shared/wuhoo-netdisk/scripts/pcs.sh share set /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-01-v2 --period 7 -f`
+   （记 shareID；T5 同为 7 天）。
+5. 微信短消息（短=不触限流）：目标 weixin:o9cq804F5CLA_CCnVkVftOlzExYg@im.wechat，
+   `hermes send --to weixin:o9cq804F5CLA_CCnVkVftOlzExYg@im.wechat --file out/v2-review-msg.txt`
+   内容=分享链接+两处修复说明（课堂朝向统一/诗人唯一+片尾无古代人物）+请用户确认逻辑修复效果；
+   记 message_id 到本节。
+6. 清布点：`sudo rm -rf /var/www/media-temp/5188b8ec0bbd2550d2eac4b2905daa33/`（确认分享链接可用后）。
+7. 补全本节（验收⑤⑥⑦ PASS 记录）+ git commit 仅文本（report.md，可含 out/build_prompt_md_v2.py）。
+8. 最后 kanban_complete（子卡 t_6affb639 已由编排者 unlink 并 ready，无门控冲突）。
