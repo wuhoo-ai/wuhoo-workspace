@@ -602,16 +602,29 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
   fps:24,ratio:16:9,video_count:1,output_video_duration:45.0,input_video_duration:0.0,dynamic_range:sdr}）。
 - 网盘配对 prompt.md 已生成 out/seg-03-prompt.md（11100B，精修版 prompt 逐字内嵌）。
 
+### 网盘归档（验收⑤，部分完成：小文件 PASS，成片回源被风控阻断）
+- **小文件直传成功**（19:28 前落盘）：`/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-03/` 已有
+  `prompt.md`(10.84KB) + `seg-03.json`(9.48KB) + `seg-03_lastframe.jpg`(46.27KB)，pcs.sh ls 已验证。
+- **成片 seg-03.mp4 离线回源失败**：
+  1) task 6844278901：poll18 status=5 file_size=1（错误页/假完成，seg-01-v2/seg-05 同因）；
+  2) 重试 add_task（offline_deliver.py 第2次 + 自定义 cloud_dl_retry.py 4 次 + 19:39 单探针）共 6 次
+     均 **HTTP 404「页面不存在」HTML**(len=7234) —— 云端风控/离线额度拦截，add_task 已不可用
+     （list_task/query_task 读接口仍正常，list_task 查重确认无新建重复任务；非 vcode -19）。
+- **布点保留**（勿删）：`/var/www/media-temp/613ce1bc40f9f2f8077b8ba5ec53772f/seg-03.mp4`
+  HEAD 200 video/mp4。HTTPS 直链：
+  https://wuhoo.shanavasa.click/media-temp/613ce1bc40f9f2f8077b8ba5ec53772f/seg-03.mp4
+- **降级动作（待 T10/编排者/用户）**：本卡不发微信。用户自行下载直链后放
+  `/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-03/seg-03.mp4`；或编排者另建卡/次日风控解除后续试
+  cloud_dl（重添加前先 list_task 按 token 查重；不 OCR 验证码）。布点保留到用户确认收到再清。
+- 时间预算：本 run 18:40 起，max-runtime 3600s，19:40 前后到墙，故 3 次 cloud_dl 用满后先 block 交接。
+
 ### RESUME 续点（崩溃/超时恢复用，禁止重新提交视频）
-- 已完成：①前置 ②verify ③提交 ④出片+ffprobe/sidecar断言。
-- 进行中/下一步：⑤网盘配对归档（/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-03/，--offline；
-  upload_deliverable.py --name gushi-chuanyue --date "20261224/seg-03"；日志 out/seg-03-offline.log）
-  → 本节补全+commit⑥。⑦本卡不发微信（T10 统一推送）。
-- 续查命令：`python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-video-generation/gen_video.py --task-id 79cc87f8-b155-42ac-92b1-94ecdb5b0fa0 --max-wait 540 --output out/seg-03.mp4`
-  （--output 必须与提交一致以合并 sidecar；v2.1.2 轮询瞬断自动重试，poll net error 属正常）。
-- task_id/video_url 24h 有效（至 12-25 18:53 前必须下载归档）。
-- 网盘坑参照 seg-01-v2 节：cloud_dl 假完成 file_size=1 → list_task 按 source_url token 查重后重试；
-  3 次失败 → 降级发 HTTPS 直链给用户，不 OCR；重跑前先 ls 防 (1) 重复文件。
+- 已完成：①前置 ②verify 22/22 ③提交 ④出片+ffprobe/sidecar 断言 PASS ⑤小文件网盘直传 ⑥本节+commit。
+- 遗留：⑤成片 seg-03.mp4 离线回源失败（cloud_dl 假完成 + add_task 404 风控），本地成片
+  out/seg-03.mp4（43,528,421B）完好，短链布点保留中。
+- 下一步：风控解除后重试 cloud_dl（--timeout 420 --interval 10，先 list_task 查重）→ `pcs.sh meta`
+  核 size=43528421 → 清布点 → 本节更新 → commit → kanban_complete；仍败 → 降级交用户直链/T10。
+- ⑦微信：本卡不发（T10 统一推送）。
 - hotspot: docs/gushi-chuanyue-video/report.md — T6新/T7/T8/T9 四卡并行追加段节（本卡只 append）。
 
 ---
