@@ -168,3 +168,29 @@
   「学生（@图2）」→「学生（@图1）」。
 - commit：`bdac7cc`（prompt 5 段 + verify.py + .gitignore 排除照片与成片）；本报告与文档
   （README / assets/README / storyboard / report）随后续 commit 入库（仅文本，无 jpg 误入）。
+- 补充 commit：`2ae4aea`（README/assets README/storyboard/report 同步），已 push origin/hermes-agent。
+
+## 七、seg-01《山行》试产（T5，2026-12-24，任务卡 t_911a2703）
+
+### 预检（全 PASS，2026-12-24 实测）
+- 照片预检：`assets/student.jpg` 1080×1320、RGB、JPEG、196210B
+  （短边 1080≥720 ✓、≤30MB ✓、无透明通道 ✓）；单照片方案，不需要 teacher.jpg。
+- `python3.11 verify.py --seg 1` → 17/17 PASS，exit=0
+  （时间戳 [(0,7),(7,11),(11,18),(18,34),(34,39),(39,45)]，后两句「」出现 3 次，负向「图2」不出现）。
+- `.gitignore` 核验：`out/`、`assets/*.jpg`、`assets/*.jpeg`、`assets/*.png`、`*.mp4` 均已排除。
+
+### 提交记录（崩溃续点 RESUME）
+- **task_id：`194bb551-fcd5-4858-8665-e9bd8b9cc368`**
+- model_used=happywan（标准版，无回退；未尝试 happywan-prime，12-24 探针已证 404）
+- 参数：reference_task_type=reference｜720P｜16:9｜duration=45｜audio=true｜watermark=false｜
+  return_last_frame=true｜media=assets/student.jpg（唯一一张，@图1；老师文本锁定无参考图）
+- prompt：segments/seg-01-shan-xing.txt 全文（6464B，逐字提交，happywan 无 prompt_extend）
+- 提交时间：2026-12-24 14:53 CST（SUBMIT_EXIT=0）
+- 状态：已提交入队，等待生成。续查命令（task_id 24h 有效）：
+  ```bash
+  cd ~/wuhoo-workspace/docs/gushi-chuanyue-video
+  python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-video-generation/gen_video.py \
+    --task-id 194bb551-fcd5-4858-8665-e9bd8b9cc368 --max-wait 540 --output out/seg-01.mp4
+  ```
+- 已完成步骤：预检①②③ → 提交④。下一步：有界续查下载 → ffprobe 断言⑤ →
+  网盘配对归档⑥（--offline）→ 微信审核包⑦ → 报告收尾+commit⑧。
