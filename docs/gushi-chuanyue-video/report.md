@@ -782,3 +782,39 @@ out/seg-01-v2.mp4（45.042s/1280×720/h264+aac/37.6MB）均 PASS（原版 out/se
   input_video_duration:0.0, dynamic_range:sdr}｜prompt 2906 字符逐字。
 - 计价：usage=45.0s 即 720P ¥0.6/s ≈ **¥27**（Token Plan Credits 计）。
 - prompt.md 已生成：out/seg-04-prompt.md（11,209 B，含完整提示词逐字+参数单+重提记录+验收记录）。
+
+### 网盘归档（验收⑤，部分完成：小文件 PASS，成片 add_task 被风控拦截，00:40–00:45）
+- 命令：`upload_deliverable.py --type 视频 --name gushi-chuanyue --date "20261224/seg-04"
+  --prompt out/seg-04-prompt.md --asset out/seg-04.mp4 --extra out/seg-04.json
+  --extra out/seg-04_lastframe.jpg --offline`（日志 out/seg-04-offline.log）。
+- **小文件直传 PASS（4.3s）**：/wuhoo-assets/视频/gushi-chuanyue-20261224/seg-04/ 内
+  prompt.md（11KB）+ seg-04.json + seg-04_lastframe.jpg 已落盘（上传成功回显路径确认）。
+- 布点成功：`https://wuhoo.shanavasa.click/media-temp/079c382b5c1bd01b3273d74d7c86b3f2/seg-04.mp4`
+  （HEAD 200，39,812,918 B）；token 目录 /var/www/media-temp/079c382b5c1bd01b3273d74d7c86b3f2 **保留**。
+- **成片 cloud_dl add_task 被风控拦截**：响应非 JSON（HTML 错误页）→ offline_deliver.py
+  在 r.json() 抛 JSONDecodeError rc=1（与 12-24 晚 seg-02/03/05 同款风控表现）。
+- 只读诊断（00:45，scratch/seg04_list_task_diag.py）：list_task HTTP 200 JSON，
+  **本 token 任务 0 条** → add_task 未落地（无重复文件风险，但也未回源）。
+- 处置：按技能纪律**立即停手不连打**，等 ≥30min 冷却；本 run 预算（3600s 至 ~01:06）不够覆盖冷却
+  → kanban_schedule 挂到 **01:25 CST** 唤醒重试。旁证：seg-05 mp4 曾于 20:25 成功落盘（风控间歇性）。
+
+### RESUME v4（下一 run 照此执行；禁止重新提交视频、禁止重跑 upload_deliverable 整脚本）
+- 已完成：①前置复核 ②verify 22/22 ③重新提交 task 388c098b ④出片+ffprobe/sidecar 全 PASS
+  ⑤小文件（prompt.md/json/尾帧）已落网盘 seg-04/ 目录。
+- **唯一缺口：seg-04.mp4（39,812,918 B）成片回源**。布点仍在，直接续用：
+  1. 先只读查重：list_task 按 source_url token `079c382b5c1bd01b3273d74d7c86b3f2`
+     （可复用 scratch/seg04_list_task_diag.py）；若已有任务 → 直接 query_task 轮询复用，勿重复 add。
+  2. 无任务且距上次拦截 ≥30min → 单发 offline_deliver（勿整脚本重跑，prompt.md 会落重复名）：
+     `python3.11 ~/wuhoo-workspace/skills/shared/wuhoo-netdisk/scripts/offline_deliver.py
+     --url https://wuhoo.shanavasa.click/media-temp/079c382b5c1bd01b3273d74d7c86b3f2/seg-04.mp4
+     --save-path /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-04 --name seg-04.mp4
+     --size 39812918 --timeout 900`
+  3. 成功判据：`[结果] SUCCESS` + `[meta] size=39812918 PASS` + pcs.sh ls 见 seg-04.mp4；
+     可选 sha256 回传校验。成功后 sudo rm 本 token 布点目录（**只删自己的，兄弟卡布点勿动**）。
+  4. 若仍被风控（HTML/vcode）→ 停手不连打；降级=布点直链记入本节+comment 交 T10 统一投递
+     （本卡不发微信），block-needs_input（参照 seg-02 RESUME v3 模式）。
+  5. 收尾：本节补全验收⑤⑥ PASS 记录 + git commit 仅文本 + kanban_complete（metadata 带
+     task_id/网盘路径/commits；不发微信⑦）。
+- 关键路径：out/seg-04.mp4｜out/seg-04.json｜out/seg-04-prompt.md｜out/seg-04_lastframe.jpg｜
+  布点 /var/www/media-temp/079c382b5c1bd01b3273d74d7c86b3f2/｜日志 out/seg-04-offline.log。
+- task 388c098b 的 video_url 24h 有效（至 12-26 00:09），本地 mp4 已下载，无续查需求。
