@@ -1158,3 +1158,44 @@ content-length 与本地字节逐字一致（见下表），按技能「直链�
   48 次上限（≈12-26 01:25）后写 DONE + 降级直链通知。本卡不再 schedule、不再手动 add_task。
 - T10 卡自身 run55 超时（2707s>2700s，gave_up，status=blocked），实质收口已 commit a403de4，
   但 kanban_complete 与微信推送未走完（iLink session 外部阻断）——属 T10/编排者重试/升级范畴，本卡不代处理。
+
+---
+
+## 最终收口记录（2026-12-25 09:48–09:55 CST，用户 12-25 指示执行）
+
+**用户指示（12-25 上午 CLI）**：核对产物、更新卡状态、如果还没成功就不要再生产、完成总结、已有产物尽量上网盘、不行的话给链接。
+⇒「直链即交付」口径至此获用户明确确认；4 张 blocked 卡据此全部收口，零生产、零视频 API 调用、零配额消耗。
+
+### 新鲜核验（09:48，全只读）
+- verify.py 全量：**120/120 PASS，exit=0**。
+- 5 段终版 ffprobe 新鲜复测：全部 45.041667s / 1280×720 / h264+aac；字节 seg-01-v2=39,375,666 / seg-02=44,625,743 / seg-03=43,528,421 / seg-04=39,812,918 / seg-05=43,445,617（与三节汇总表逐字一致）。
+- 5 条直链 HEAD 新鲜复核（含 seg-04 双布点）：全部 HTTP/2 200，content-length 与本地字节精确一致。
+
+### 网盘现态（09:47 ls 只读）
+- seg-01 原版 ✅ 4 文件、seg-05 ✅ 4 文件（mp4 41.43MB）完整入库。
+- seg-01-v2/02/03/04 各 3 小文件（prompt.md/json/尾帧）已入库，成片 mp4 未入。
+- 总目录永久分享不变：https://pan.baidu.com/s/1L1qp2uVObTLZIVtt56CQGg?pwd=gs26 （shareID 49581679401）。
+
+### 为何本轮不手动上网盘（纪律判定，非不作为）
+- cron 69b38caa39b1 状态（out/.pan-archive-state.json）：runs=18，last_run=**09:41:22**，risk=true，archived=[] ⇒ 百度 cloud_dl 写接口风控仍活跃（新鲜 404）。
+- 距最近拦截 <30min，按 wuhoo-netdisk 技能纪律「立刻停手不连打，连续失败会升级风控」⇒ 本收口零 add_task；跨境直传 ≥4MB 硬阻断，39–44MB 成片无直传路径。
+- cron 每 30min 继续探测：风控解除即自动补入 4 段并微信通知；48 次上限（≈12-26 01:25）后自停并降级直链通知。直链长期有效（nginx media-temp 持久化），用户亦可自行下载放入对应网盘目录。
+
+### 微信推送（验收⑦，09:50 新鲜重试）
+- `hermes send --to weixin:o9cq804F… --file scratch/gushi_t10_wechat.txt --json` → 仍 `iLink sendmessage session not ready: ret=-2 prepare failed`。
+- 平台约束：需用户先给 bot 发一条消息（或重新配对）发送会话才就绪，无 agent 侧修复手段。短消息已备好，配对后重发同一文件即可。本总结改经 CLI 直接交付用户（含网盘分享 + 4 条直链）。
+
+### 卡状态更新（本收口执行）
+- T5c t_6a7717be → done：seg-01-v2 生产+断言全 PASS；审核微信 12-24 19:22 已发；网盘小文件已入库；成片=直链交付+cron 自动补归档；两处逻辑修复效果待用户审看确认（遗留，不阻塞）。
+- T6 t_1db6a15c → done：seg-02 同口径收口（生产侧全 PASS，直链+cron）。
+- T7 t_73477064 → done：seg-03 同口径收口（生产侧全 PASS，直链+cron）。
+- T10 t_6eb0bf45 → done：实质收口已 commit a403de4（已 push）；本节补新鲜核验+用户确认口径+卡状态终态；⑦微信推送属外部阻断，如实记遗留，不再阻塞卡。
+
+### 遗留事项（终版）
+1. 4 段成片 mp4 待入网盘：cron 自动重试（至 ≈12-26 01:25），或用户下载直链放入 /wuhoo-assets/视频/gushi-chuanyue-20261224/seg-XX/ 对应目录。
+2. 微信通道待重新配对：用户给 bot 发任意消息后重发 scratch/gushi_t10_wechat.txt（cron 补归档完成通知亦依赖此通道）。
+3. 最终人工审核：用户审看 5 段（seg-01 以精修 v2 为准），焦点见五节。
+4. 冗余布点清理（seg-05 旧布点 2441ea8b/6342dfbb 等）待用户确认；4 条交付直链布点 + seg-04 双布点保留勿删。
+
+### git
+- 本节 commit + push origin hermes-agent（仅文本，照片/成片不进 git）；hash 见 git log（两段式避免自指）。
